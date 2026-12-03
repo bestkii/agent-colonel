@@ -1,0 +1,13 @@
+{
+  "protocol": "agent-colonel/1",
+  "agents": {
+    "builder": {
+      "display_name": "Demo Builder",
+      "role": "Implementation"
+    },
+    "reviewer": {
+      "display_name": "Demo Reviewer",
+      "role": "Review"
+    }
+  }
+}

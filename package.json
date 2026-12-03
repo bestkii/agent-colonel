@@ -1,0 +1,38 @@
+{
+  "name": "agent-colonel",
+  "version": "0.1.0",
+  "description": "Read-only multi-agent task and repository snapshots",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "bin": {
+    "colonel": "dist/cli/src/main.js",
+    "agent-colonel": "dist/cli/src/main.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "README.md",
+    "STAGE_A.md"
+  ],
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint packages scripts && node scripts/synthetic-only.mjs",
+    "test": "npm run build && node --test packages/*/test/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "T-20990101-04",
+  "steps": [
+    {
+      "status": "todo",
+      "action": "create",
+      "actor": "builder",
+      "rule": 8,
+      "display": "queued",
+      "phase": null,
+      "ts": "2099-01-01T09:00:00Z",
+      "note": "Synthetic task event."
+    }
+  ]
+}

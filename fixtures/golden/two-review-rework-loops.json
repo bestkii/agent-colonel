@@ -1,0 +1,81 @@
+{
+  "id": "T-20990101-02",
+  "steps": [
+    {
+      "status": "todo",
+      "action": "create",
+      "actor": "builder",
+      "rule": 8,
+      "display": "queued",
+      "phase": null,
+      "ts": "2099-01-01T09:00:00Z",
+      "note": "Synthetic task event."
+    },
+    {
+      "status": "in_progress",
+      "action": "claim",
+      "actor": "builder",
+      "rule": 5,
+      "display": "in_progress",
+      "phase": "building",
+      "ts": "2099-01-01T10:00:00Z",
+      "note": "Synthetic task event."
+    },
+    {
+      "status": "review",
+      "action": "handoff",
+      "actor": "builder",
+      "rule": 3,
+      "display": "awaiting_review",
+      "phase": null,
+      "to_status": "review",
+      "to_assignee": "reviewer",
+      "ts": "2099-01-01T11:00:00Z",
+      "note": "Synthetic task event."
+    },
+    {
+      "status": "todo",
+      "action": "reassign",
+      "actor": "reviewer",
+      "rule": 7,
+      "display": "changes_requested",
+      "phase": null,
+      "to_assignee": "builder",
+      "ts": "2099-01-01T12:00:00Z",
+      "note": "Synthetic task event."
+    },
+    {
+      "status": "in_progress",
+      "action": "claim",
+      "actor": "builder",
+      "rule": 5,
+      "display": "in_progress",
+      "phase": "building",
+      "ts": "2099-01-01T13:00:00Z",
+      "note": "Synthetic task event."
+    },
+    {
+      "status": "review",
+      "action": "handoff",
+      "actor": "builder",
+      "rule": 3,
+      "display": "awaiting_review",
+      "phase": null,
+      "to_status": "review",
+      "to_assignee": "reviewer",
+      "ts": "2099-01-01T14:00:00Z",
+      "note": "Synthetic task event."
+    },
+    {
+      "status": "todo",
+      "action": "reassign",
+      "actor": "reviewer",
+      "rule": 7,
+      "display": "changes_requested",
+      "phase": null,
+      "to_assignee": "builder",
+      "ts": "2099-01-01T15:00:00Z",
+      "note": "Synthetic task event."
+    }
+  ]
+}

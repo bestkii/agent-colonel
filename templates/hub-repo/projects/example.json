@@ -1,0 +1,14 @@
+{
+  "protocol": "agent-colonel/1",
+  "slug": "demo",
+  "name": "Synthetic Project",
+  "status": "active",
+  "summary": "Example project for a Hub.",
+  "repos": [
+    "example-labs/demo"
+  ],
+  "tags": [
+    "sample"
+  ],
+  "updated_at": "2099-01-01T09:00:00Z"
+}
