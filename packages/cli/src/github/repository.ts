@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ColonelTask, SnapshotError } from "../../../shared/src/model.js";
 import type { Repository, RepoEvidence } from "../../../shared/src/engine/linker.js";
-import { COMMIT_SHA } from "../../../shared/src/schema/hub.js";
+import { COMMIT_SHA, FULL_COMMIT_SHA } from "../../../shared/src/schema/hub.js";
 import { CiStateSchema, IsoUtcTimestampSchema, SafeHttpUrlSchema } from "../../../shared/src/schema/snapshot.js";
 import { GitHubClient, GitHubError } from "./client.js";
 import { diagnostic } from "../runtime.js";
@@ -63,6 +63,7 @@ export async function fetchRepository(client: GitHubClient, evidence: RepoEviden
       if (result.success) return result.data;
       throw new GitHubError("GITHUB_FETCH_ERROR");
     } catch (error) {
+      if (!options.publicMode && path.startsWith("/branches/") && isNotFound(error)) return;
       recordError(repo, errors, now, error);
     }
   };
@@ -175,11 +176,34 @@ export function rollupCi(runs: z.infer<typeof checks>["check_runs"] = [], status
   return (["failing", "pending", "passing", "neutral"] as const).find((state) => states.includes(state)) ?? "unknown";
 }
 
-export async function githubAhead(client: GitHubClient, repo: RepoEvidence, ref: string, localSha: string): Promise<number | null> {
-  if (repo.snapshot.visibility === "unknown") return null;
+function isNotFound(error: unknown) {
+  return error instanceof GitHubError && error.status === 404;
+}
+
+export async function githubAhead(client: GitHubClient, repo: RepoEvidence, ref: string, localSha: string,
+  upstreamAhead: number | null, countAhead: (remote: string) => Promise<number | "missing" | null>): Promise<number | null> {
+  if (!repo.snapshot.default_branch || !FULL_COMMIT_SHA.test(localSha)) return null;
   const base = repositoryEndpoint(repo.snapshot.repo);
-  const remote = repo.branchHeads.get(ref) ?? branch.parse(await client.request(base + "/branches/" + encodeURIComponent(ref))).commit.sha;
-  if (remote === localSha) return 0;
-  const value = await client.request(base + "/compare/" + remote + "..." + localSha + "?per_page=1");
-  return comparison.parse(value).ahead_by;
+  let remote = repo.branchHeads.get(ref);
+  if (!remote) {
+    try {
+      remote = branch.parse(await client.request(base + "/branches/" + encodeURIComponent(ref))).commit.sha;
+    } catch (error) {
+      if (!isNotFound(error)) throw error;
+      const defaultHead = repo.branchHeads.get(repo.snapshot.default_branch);
+      const count = defaultHead ? await countAhead(defaultHead) : null;
+      return typeof count === "number" ? count : upstreamAhead ?? 1;
+    }
+  }
+  if (!FULL_COMMIT_SHA.test(remote)) return null;
+  if (remote.toLowerCase() === localSha.toLowerCase()) return 0;
+  const count = await countAhead(remote);
+  if (count !== "missing") return count;
+  try {
+    const value = await client.request(base + "/compare/" + remote + "..." + localSha + "?per_page=1");
+    return comparison.parse(value).ahead_by;
+  } catch (error) {
+    if (isNotFound(error)) return upstreamAhead ?? 1;
+    throw error;
+  }
 }

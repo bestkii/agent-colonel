@@ -6,6 +6,7 @@ import type { SnapshotError, Store } from "../../../shared/src/model.js";
 import { LocalConfigSchema, type LocalConfig } from "../../../shared/src/schema/config.js";
 import { DashboardSnapshotSchema, type DashboardSnapshot } from "../../../shared/src/schema/snapshot.js";
 import { assembleSnapshot, emptySnapshot, explicitBinding, type Binding } from "../../../shared/src/engine/snapshot.js";
+import type { RepoEvidence } from "../../../shared/src/engine/linker.js";
 import { GitHubClient } from "../github/client.js";
 import { emptyRepository, fetchRepository, githubAhead } from "../github/repository.js";
 import { readHub } from "../readers/hub-reader.js";
@@ -20,6 +21,11 @@ const refreshSeconds = 30;
 const csp = "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; form-action 'none'; frame-ancestors 'none'";
 
 type Options = { client?: GitHubClient; git?: GitRunner; print?: (line: string) => void; now?: () => string };
+type CachedRepo = {
+  remote?: RepoEvidence;
+  workspace?: string;
+  local?: RepoEvidence["snapshot"]["local_git"];
+};
 
 export async function loadLocalConfig(path: string): Promise<LocalConfig> {
   const config = LocalConfigSchema.parse(await readJson(path));
@@ -73,6 +79,7 @@ export async function serve(config: LocalConfig, options: Options = {}) {
 
   const client = options.client ?? new GitHubClient(process.env.GITHUB_TOKEN);
   const probes = new Map<string, LocalGitProbe>();
+  const evidenceCache = new Map<string, CachedRepo>();
   let active: Promise<void> | undefined;
   const refresh = () => {
     if (active) return active;
@@ -84,7 +91,7 @@ export async function serve(config: LocalConfig, options: Options = {}) {
       const read = await legacy?.read(stamp);
       const store = read?.store ?? await readHub(config.source.path, stamp);
       const base = emptySnapshot(stamp, { ...source, commit: read?.commit ?? null }, "local", refreshSeconds);
-      await refreshLocal(base, store, config, client, probes, options.git, publish);
+      await refreshLocal(base, store, config, client, probes, evidenceCache, options.git, publish);
     })().catch((reason: unknown) => {
       const timeout = reason instanceof GitError && reason.kind === "timeout";
       publish({ ...snapshot, errors: [...snapshot.errors.filter((issue) => issue.scope !== "task-store"),
@@ -106,7 +113,8 @@ export async function serve(config: LocalConfig, options: Options = {}) {
 }
 
 async function refreshLocal(base: DashboardSnapshot, store: Store, config: LocalConfig, client: GitHubClient,
-  probes: Map<string, LocalGitProbe>, git: GitRunner | undefined, publish: (snapshot: DashboardSnapshot) => void) {
+  probes: Map<string, LocalGitProbe>, evidenceCache: Map<string, CachedRepo>, git: GitRunner | undefined,
+  publish: (snapshot: DashboardSnapshot) => void) {
   const now = base.generated_at;
   const errors: SnapshotError[] = [];
   const discoveryCap = limitConcurrency(3);
@@ -163,19 +171,32 @@ async function refreshLocal(base: DashboardSnapshot, store: Store, config: Local
       evidence.snapshot.upstream_repo = upstream;
     }
   }
-  await Promise.all([...repos].map(([name, evidence]) => fetchRepository(client, evidence,
-    store.tasks.filter((_, index) => resolved[index].binding.repo === name),
-    now, errors, { publicMode: false, excludeFromDrift: exclude.has(name) })));
+  async function refreshRepository(name: string, evidence: RepoEvidence, tasks: Store["tasks"]) {
+    const previous = evidenceCache.get(name);
+    await fetchRepository(client, evidence, tasks, now, errors, { publicMode: false, excludeFromDrift: exclude.has(name) });
+    const { fetch_error, rate_limited, rate_limit_reset_at, project_slug } = evidence.snapshot;
+    if (fetch_error && previous?.remote) {
+      repos.set(name, { ...previous.remote, snapshot: { ...previous.remote.snapshot,
+        fetch_error, rate_limited, rate_limit_reset_at, project_slug } });
+    }
+    const workspace = workspaces.get(name);
+    const local = workspace && workspace === previous?.workspace ? previous.local : undefined;
+    evidenceCache.set(name, { remote: fetch_error ? previous?.remote : { ...evidence, snapshot: { ...evidence.snapshot } },
+      workspace, local });
+  }
+  await Promise.all([...repos].map(([name, evidence]) => refreshRepository(name, evidence,
+    store.tasks.filter((_, index) => resolved[index].binding.repo === name))));
   for (const upstream of new Set([...repos.values()].map((repo) => repo.snapshot.upstream_repo))) {
     if (!upstream || repos.has(upstream)) continue;
     const evidence = emptyRepository(upstream, null);
     repos.set(upstream, evidence);
-    await fetchRepository(client, evidence, [], now, errors, { publicMode: false, excludeFromDrift: exclude.has(upstream) });
+    await refreshRepository(upstream, evidence, []);
   }
   const bindings = resolved.map(({ binding }) => binding);
   const publishCurrent = () => publish(assembleSnapshot(base, store, bindings, repos, errors,
     { ...config, exclude_repos: [...exclude] }));
-  for (const [name] of workspaces) repos.get(name)!.snapshot.local_git = emptyProbe();
+  for (const name of evidenceCache.keys()) if (!repos.has(name)) evidenceCache.delete(name);
+  for (const [name] of workspaces) repos.get(name)!.snapshot.local_git = evidenceCache.get(name)?.local ?? emptyProbe();
   publishCurrent();
 
   await Promise.all([...workspaces].map(async ([name, path]) => {
@@ -188,8 +209,9 @@ async function refreshLocal(base: DashboardSnapshot, store: Store, config: Local
     if (!probe) { probe = new LocalGitProbe(current, git); probes.set(current, probe); }
     const repo = repos.get(name)!;
     const state = await probe.probe(now, config.repos[name]?.untracked === "normal",
-      (ref, sha) => githubAhead(client, repo, ref, sha));
+      (ref, sha, upstreamAhead, countAhead) => githubAhead(client, repo, ref, sha, upstreamAhead, countAhead));
     repo.snapshot.local_git = state;
+    evidenceCache.get(name)!.local = state;
     if (state.probe_status === "timeout" || state.probe_status === "backoff") {
       errors.push(diagnostic("GIT_PROBE_TIMEOUT", name, "Workspace probe timed out or is backing off.", now));
     }

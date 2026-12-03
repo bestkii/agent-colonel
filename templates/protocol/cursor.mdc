@@ -4,3 +4,6 @@ alwaysApply: true
 ---
 
 Follow AGENTS.md and TRANSITIONS.md at the Hub root. Confirm the task revision, follow the frozen state transitions, and record verifiable evidence in every handoff.
+
+- Direct Solo Mode (`return_to: null`) defaults routine, low-risk tasks to one agent implementing, verifying, and using `complete` from `in_progress` to `done`, with no reviewer token cost.
+- Opt-In Peer-Review Mode (`return_to: <reviewer>`) applies to owner-requested review and high-risk, security, or architecture work. Hand off to `review`. Request changes only for P1 defects and record P2 findings as optional follow-up.

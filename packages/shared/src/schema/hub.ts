@@ -4,6 +4,7 @@ import { HandoffLogEntrySchema, IsoUtcTimestampSchema, OwnerRepoSchema, ProjectG
 export const TASK_ID = /^T-\d{8}-(?:[0-9]{2}|[a-z0-9]{1,4}-[a-z0-9]{4})$/i;
 export const AGENT_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
 export const COMMIT_SHA = /^[a-f0-9]{7,40}$/i;
+export const FULL_COMMIT_SHA = /^[a-f0-9]{40}$/i;
 
 export function mentionsTaskId(text: string, id: string): boolean {
   if (!TASK_ID.test(id)) return false;

@@ -5,6 +5,7 @@ import test from "node:test";
 import { serve } from "../../../dist/cli/src/commands/serve.js";
 import { sync } from "../../../dist/cli/src/commands/sync.js";
 import { runGit } from "../../../dist/cli/src/readers/git.js";
+import { LegacyBrainAdapter } from "../../../dist/shared/src/adapters/legacy-adapter.js";
 import { cli, commitFixture, demo, fingerprint, getSnapshot, git, hubFixture, legacyFixture,
   local, publicConfig, put, rest, sample, session, silent, temporary } from "./harness.mjs";
 
@@ -87,6 +88,7 @@ test("M3 legacy serve pins committed HEAD, isolates metadata and caches through 
   await runtime.ready;
   const cookie = await session(runtime);
   const first = await getSnapshot(runtime, cookie);
+  assert.equal(first.agents[0].display_name, "Demo Builder");
   await put(root, "data/tasks/example.json", sample({ title: "Uncommitted synthetic edit" }));
   await runtime.refresh();
   const stale = await getSnapshot(runtime, cookie);
@@ -101,6 +103,22 @@ test("M3 legacy serve pins committed HEAD, isolates metadata and caches through 
   const revised = await getSnapshot(runtime, cookie);
   assert.equal(revised.tasks[0].title, "Uncommitted synthetic edit");
   assert.notEqual(revised.source.commit, first.source.commit);
+});
+
+test("Legacy roster accepts author names, prefers display names and drops unrelated fields", () => {
+  const { agents, errors } = new LegacyBrainAdapter().parse([{ path: "data/roster.json", json: { agents: {
+    builder: { author_name: "Demo Builder", author_email: "fixture@example.invalid", role: "Builder" },
+    reviewer: { display_name: "Demo Reviewer", role: "Reviewer", extra: true },
+    both: { display_name: "Preferred", author_name: "Alternate", role: "Builder" },
+    unnamed: { role: "Builder" },
+  } } }], "2099-01-01T00:00:00Z");
+  assert.deepEqual(errors, []);
+  assert.deepEqual(agents, {
+    builder: { display_name: "Demo Builder", role: "Builder" },
+    reviewer: { display_name: "Demo Reviewer", role: "Reviewer" },
+    both: { display_name: "Preferred", role: "Builder" },
+    unnamed: { display_name: "unnamed", role: "Builder" },
+  });
 });
 
 test("M10 diagnostics retain malformed, BOM, unmapped, Unicode workspace and failed repository inputs", async (t) => {

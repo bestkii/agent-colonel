@@ -57,7 +57,7 @@ export async function commitFixture(root) {
   git(root, "commit", "-m", "Synthetic fixture");
 }
 export async function legacyFixture(root, task = {}) {
-  await put(root, "data/roster.json", { agents: { builder: { display_name: "Demo Builder", role: "Builder",
+  await put(root, "data/roster.json", { agents: { builder: { author_name: "Demo Builder", role: "Builder",
     author_email: "fixture@example.invalid" } } });
   await put(root, "data/projects/demo.json", { slug: "demo", repo_url: "https://github.com/" + demo + ".git" });
   await put(root, "data/tasks/example.json", sample({ id: "T-20990101-01", repo: null, ...task,

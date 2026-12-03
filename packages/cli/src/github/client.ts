@@ -6,7 +6,7 @@ const limit = limitConcurrency(4);
 
 type GitHubErrorCode = Extract<SnapshotError["code"], `GITHUB_${string}`>;
 export class GitHubError extends Error {
-  constructor(readonly code: GitHubErrorCode, readonly resetAt: string | null = null) {
+  constructor(readonly code: GitHubErrorCode, readonly resetAt: string | null = null, readonly status?: number) {
     super({
       GITHUB_RATE_LIMITED: "GitHub API rate limit reached.",
       GITHUB_PERMISSION_DENIED: "GitHub API permission denied.",
@@ -62,7 +62,7 @@ export class GitHubClient {
       }
       if (!response.ok) {
         await response.body?.cancel();
-        throw new GitHubError("GITHUB_FETCH_ERROR");
+        throw new GitHubError("GITHUB_FETCH_ERROR", null, response.status);
       }
       const body = method === "HEAD" ? null : await response.text();
       const token = this.token && JSON.stringify(this.token).slice(1, -1);

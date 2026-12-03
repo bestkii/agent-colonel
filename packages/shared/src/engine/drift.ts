@@ -5,6 +5,8 @@ import { mergeIndicatingLink, type RepoEvidence } from "./linker.js";
 
 type Alert = DashboardSnapshot["alerts"][number];
 const hour = 3_600_000;
+const branchName = (task: TaskSnapshot) => task.branch ??
+  task.linked_artifacts.find((item) => item.kind === "branch" && item.repo === task.repo)?.ref ?? null;
 const titles: Record<Alert["code"], [Alert["severity"], string, string]> = {
   PR_MERGED_TASK_OPEN: ["high", "Integrated work has an open task", "Check whether the task can be completed."],
   CI_FAILING_ON_REVIEW: ["high", "Review has failing checks", "Inspect the linked pull request checks."],
@@ -26,7 +28,8 @@ export function driftAlerts(tasks: readonly TaskSnapshot[], sources: readonly Co
     const id = task.id.toLowerCase();
     const repo = task.repo ? repos.get(task.repo) : undefined;
     const state = repo?.snapshot;
-    const branch = state?.local_git?.branches.find((item) => item.name === task.branch);
+    const name = branchName(task);
+    const branch = state?.local_git?.branches.find((item) => item.name === name);
     const add = (code: Alert["code"], reason: string) => alerts.push(makeAlert(code, reason, task.id, task.repo, index));
     const excluded = new Set(config.exclude_repos.map((value) => value.toLowerCase()));
     if (task.raw_status !== "done" &&
@@ -40,7 +43,7 @@ export function driftAlerts(tasks: readonly TaskSnapshot[], sources: readonly Co
     }
     if (task.display_status === "awaiting_review" || task.display_status === "completed") {
       const local = state?.local_git;
-      const onTaskBranch = !!task.branch && task.branch === local?.current_branch;
+      const onTaskBranch = name !== null && name === local?.current_branch;
       if (local?.probe_status === "ok" && ((onTaskBranch &&
           (local.has_uncommitted_tracked_changes || (local.unpushed_commits_vs_remote ?? 0) > 0)) ||
           (branch?.ahead_of_remote ?? 0) > 0)) {
@@ -63,9 +66,9 @@ export function driftAlerts(tasks: readonly TaskSnapshot[], sources: readonly Co
         nowMs - Date.parse(task.last_handoff_to_review_at) > config.reviewSlaHours * hour) {
       add("AWAITING_REVIEW_STALE", "The last handoff to review exceeds the review SLA.");
     }
-    if (task.raw_status !== "done" && state?.default_branch && task.branch && task.branch !== state.default_branch &&
+    if (task.raw_status !== "done" && state?.default_branch && name && name !== state.default_branch &&
         tasks.some((other, otherIndex) => otherIndex !== index && other.raw_status !== "done" &&
-          other.repo === task.repo && other.branch === task.branch)) {
+          other.repo === task.repo && branchName(other) === name)) {
       add("MULTI_TASK_SAME_BRANCH", "Another open task uses this non-default branch.");
     }
     if (task.raw_status !== "done" && task.superseded_by && tasks.some((other) =>

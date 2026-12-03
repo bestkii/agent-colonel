@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RosterAgentSchema, UtcTimestampSchema } from "./hub.js";
+import { UtcTimestampSchema } from "./hub.js";
 import { HandoffLogEntrySchema, OwnerRepoSchema, RawTaskStatusSchema } from "./snapshot.js";
 
 const text = z.string().nullable().optional();
@@ -36,8 +36,14 @@ export const LegacyTaskSchema = z.object({
   }).passthrough()).default([]),
 }).passthrough();
 
+const LegacyRosterAgentSchema = z.object({
+  display_name: z.string().min(1).optional(),
+  author_name: z.string().min(1).optional(),
+  role: z.string().min(1),
+}).strip();
+
 export const LegacyRosterSchema = z.object({
-  agents: z.record(RosterAgentSchema.strip()),
+  agents: z.record(LegacyRosterAgentSchema),
 }).passthrough();
 
 export const LegacyProjectSchema = z.object({

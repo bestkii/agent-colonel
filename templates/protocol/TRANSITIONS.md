@@ -13,3 +13,6 @@
 | complete | in_progress, review | done | Clear claimant |
 
 Record one action per revision, starting with create. Use UTC timestamps ending in Z and keep the log in chronological order. Assign a claimant only while the task is in progress.
+
+- Direct Solo Mode (`return_to: null`) is the default for routine, low-risk work. The builder implements, verifies, and uses `complete` from `in_progress` to `done` with no reviewer token cost.
+- Opt-In Peer-Review Mode (`return_to: <reviewer>`) applies to owner-requested review and high-risk, security, or architecture work. The builder hands off to `review`. The reviewer requests changes only for P1 defects and records P2 findings as optional follow-up.

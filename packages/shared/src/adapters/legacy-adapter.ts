@@ -8,7 +8,12 @@ export class LegacyBrainAdapter {
       const name = path.replace(/^data\//, "");
       if (name === "roster.json") {
         const result = LegacyRosterSchema.safeParse(json);
-        if (result.success) { store.agents = result.data.agents; continue; }
+        if (result.success) {
+          store.agents = Object.fromEntries(Object.entries(result.data.agents).map(([id, entry]) => [
+            id, { display_name: entry.display_name ?? entry.author_name ?? id, role: entry.role },
+          ]));
+          continue;
+        }
       } else if (name.startsWith("projects/")) {
         const result = LegacyProjectSchema.safeParse(json);
         if (result.success) {
