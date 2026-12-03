@@ -8,13 +8,14 @@ import { DashboardSnapshotSchema, type DashboardSnapshot } from "../../../shared
 import { assembleSnapshot, emptySnapshot, explicitBinding, type Binding } from "../../../shared/src/engine/snapshot.js";
 import type { RepoEvidence } from "../../../shared/src/engine/linker.js";
 import { GitHubClient } from "../github/client.js";
-import { emptyRepository, fetchRepository, githubAhead } from "../github/repository.js";
+import { emptyRepository, fetchRepository, githubAhead, recordError } from "../github/repository.js";
 import { readHub } from "../readers/hub-reader.js";
 import { LegacyGitReader } from "../readers/legacy-git-reader.js";
 import { GitError, type GitRunner } from "../readers/git.js";
 import { LocalGitProbe, emptyProbe } from "../readers/local-git-probe.js";
 import { allowWorkspace, discoverRemote, pathKey, systemPath } from "../readers/remote-discovery.js";
 import { dateNow, diagnostic, errorCode, limitConcurrency, readJson, relativeToConfig } from "../runtime.js";
+import { localWebIndex, readWebAssets, type WebAsset } from "../web-assets.js";
 
 const host = "127.0.0.1";
 const refreshSeconds = 30;
@@ -42,6 +43,8 @@ export async function loadLocalConfig(path: string): Promise<LocalConfig> {
 }
 
 export async function serve(config: LocalConfig, options: Options = {}) {
+  const { index, assets } = await readWebAssets();
+  const page = localWebIndex(index);
   const now = options.now ?? dateNow;
   const token = randomBytes(32).toString("hex");
   const legacy = config.source.kind === "legacy_collab_brain" ? new LegacyGitReader(config.source.path, options.git) : null;
@@ -51,7 +54,7 @@ export async function serve(config: LocalConfig, options: Options = {}) {
   const first = emptySnapshot(now(), source, "local", refreshSeconds);
   let body = JSON.stringify(DashboardSnapshotSchema.parse(first));
   let port = config.port;
-  const server = createServer((req, res) => respond(req, res, port, token, body));
+  const server = createServer((req, res) => respond(req, res, port, token, body, page, assets));
 
   for (;;) {
     try {
@@ -209,7 +212,14 @@ async function refreshLocal(base: DashboardSnapshot, store: Store, config: Local
     if (!probe) { probe = new LocalGitProbe(current, git); probes.set(current, probe); }
     const repo = repos.get(name)!;
     const state = await probe.probe(now, config.repos[name]?.untracked === "normal",
-      (ref, sha, upstreamAhead, countAhead) => githubAhead(client, repo, ref, sha, upstreamAhead, countAhead));
+      async (ref, sha, upstreamAhead, countAhead) => {
+        try {
+          return await githubAhead(client, repo, ref, sha, upstreamAhead, countAhead);
+        } catch (error) {
+          recordError(repo.snapshot, errors, now, error);
+          return null;
+        }
+      });
     repo.snapshot.local_git = state;
     evidenceCache.get(name)!.local = state;
     if (state.probe_status === "timeout" || state.probe_status === "backoff") {
@@ -220,7 +230,8 @@ async function refreshLocal(base: DashboardSnapshot, store: Store, config: Local
   publishCurrent();
 }
 
-function respond(req: IncomingMessage, res: ServerResponse, port: number, token: string, body: string) {
+function respond(req: IncomingMessage, res: ServerResponse, port: number, token: string, body: string,
+  page: string, assets: ReadonlyMap<string, WebAsset>) {
   res.setHeader("Content-Security-Policy", csp);
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
@@ -259,9 +270,11 @@ function respond(req: IncomingMessage, res: ServerResponse, port: number, token:
   if (url.pathname === "/api/snapshot") {
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" }).end(body);
   } else if (url.pathname === "/") {
-    res.writeHead(200).end("Agent Colonel snapshot endpoint: /api/snapshot");
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(page);
   } else {
-    res.writeHead(404).end("Not found.");
+    const asset = assets.get(url.pathname);
+    if (asset) res.writeHead(200, { "Content-Type": asset.contentType }).end(asset.body);
+    else res.writeHead(404).end("Not found.");
   }
 }
 

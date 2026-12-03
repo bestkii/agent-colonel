@@ -1,0 +1,1004 @@
+{
+  "snapshot_schema_version": 1,
+  "mode": "public_static",
+  "generated_at": "2026-10-18T15:00:00Z",
+  "expected_refresh_seconds": 1800,
+  "source": {
+    "kind": "demo",
+    "commit": null,
+    "hub_repo": null
+  },
+  "agents": [
+    {
+      "id": "ellis",
+      "display_name": "Ellis Mercer",
+      "role": "Builder",
+      "active_task_ids": [],
+      "review_queue_task_ids": [],
+      "changes_requested_task_ids": [
+        "T-20991018-demo-0005"
+      ],
+      "queued_task_ids": [],
+      "last_task_activity_at": "2026-10-18T11:00:00Z"
+    },
+    {
+      "id": "mira",
+      "display_name": "Mira Chen",
+      "role": "Reviewer",
+      "active_task_ids": [],
+      "review_queue_task_ids": [
+        "T-20991018-demo-0001",
+        "T-20991018-demo-0004"
+      ],
+      "changes_requested_task_ids": [],
+      "queued_task_ids": [],
+      "last_task_activity_at": "2026-10-18T10:00:00Z"
+    },
+    {
+      "id": "rowan",
+      "display_name": "Rowan Bell",
+      "role": "Builder",
+      "active_task_ids": [
+        "T-20991018-demo-0002"
+      ],
+      "review_queue_task_ids": [],
+      "changes_requested_task_ids": [],
+      "queued_task_ids": [
+        "T-20991018-demo-0006"
+      ],
+      "last_task_activity_at": "2026-10-18T13:00:00Z"
+    },
+    {
+      "id": "kit",
+      "display_name": "Kit Morgan",
+      "role": "Reviewer",
+      "active_task_ids": [
+        "T-20991018-demo-0003"
+      ],
+      "review_queue_task_ids": [],
+      "changes_requested_task_ids": [],
+      "queued_task_ids": [
+        "T-20991018-demo-0009"
+      ],
+      "last_task_activity_at": "2026-10-18T11:00:00Z"
+    }
+  ],
+  "projects": [
+    {
+      "slug": "field",
+      "name": "Field Notes",
+      "status": "active",
+      "summary": "Offline research notebooks.",
+      "repos": [
+        "example-labs/field-notes"
+      ],
+      "tags": [],
+      "updated_at": "2026-10-18T15:00:00Z"
+    },
+    {
+      "slug": "relay",
+      "name": "Relay Kit",
+      "status": "active",
+      "summary": "Data import utilities.",
+      "repos": [
+        "example-labs/relay-kit"
+      ],
+      "tags": [],
+      "updated_at": "2026-10-18T15:00:00Z"
+    }
+  ],
+  "repositories": [
+    {
+      "repo": "example-labs/field-notes",
+      "url": "https://github.com/example-labs/field-notes",
+      "visibility": "public",
+      "default_branch": "main",
+      "project_slug": "field",
+      "fork_suspected": false,
+      "upstream_repo": null,
+      "fetched_at": "2026-10-18T15:00:00Z",
+      "rate_limited": false,
+      "rate_limit_reset_at": null,
+      "fetch_error": null,
+      "default_branch_ci": "passing",
+      "latest_commits": [
+        {
+          "sha": "cacacacacacacacacacacacacacacacacacacaca",
+          "short_sha": "cacacac",
+          "message_headline": "Keep attachment order stable in exports",
+          "committed_at": "2026-10-18T12:00:00Z",
+          "url": "https://github.com/example-labs/field-notes/commit/cacacacacacacacacacacacacacacacacacacaca",
+          "branch": "main"
+        }
+      ],
+      "pull_requests": [
+        {
+          "number": 41,
+          "repo": "example-labs/field-notes",
+          "title": "Preserve notebook headings in offline exports",
+          "state": "open",
+          "is_draft": false,
+          "url": "https://github.com/example-labs/field-notes/pull/41",
+          "head_branch": "t-20991018-demo-0001-offline-export",
+          "head_sha": "abababababababababababababababababababab",
+          "base_branch": "main",
+          "updated_at": "2026-10-18T14:00:00Z",
+          "merged_at": null,
+          "ci_state": "failing",
+          "ci_summary": "One check failed."
+        }
+      ]
+    },
+    {
+      "repo": "example-labs/relay-kit",
+      "url": "https://github.com/example-labs/relay-kit",
+      "visibility": "public",
+      "default_branch": "main",
+      "project_slug": "relay",
+      "fork_suspected": false,
+      "upstream_repo": null,
+      "fetched_at": "2026-10-18T15:00:00Z",
+      "rate_limited": false,
+      "rate_limit_reset_at": null,
+      "fetch_error": null,
+      "default_branch_ci": "passing",
+      "latest_commits": [
+        {
+          "sha": "babababababababababababababababababababa",
+          "short_sha": "bababab",
+          "message_headline": "Add progress events to the import runner",
+          "committed_at": "2026-10-18T14:00:00Z",
+          "url": "https://github.com/example-labs/relay-kit/commit/babababababababababababababababababababa",
+          "branch": "main"
+        }
+      ],
+      "pull_requests": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T-20991018-demo-0001",
+      "revision": 3,
+      "raw_status": "review",
+      "display_status": "awaiting_review",
+      "phase": null,
+      "derivation_rule": 3,
+      "assignee": "mira",
+      "claimed_by": null,
+      "claimed_at": null,
+      "return_to": "mira",
+      "title": "Review offline notebook export",
+      "goal": "Check that a notebook exported offline preserves its headings and attachments. Use https://example.invalid/export-guide as the fixture reference.",
+      "acceptance_criteria": [
+        "Export the sample notebook without a network connection.",
+        "Reopen the export and verify its attachment count."
+      ],
+      "constraints": [
+        "Use the synthetic notebook included in the fixture."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/field-notes",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "field",
+      "branch": null,
+      "explicit_pr_number": 41,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-16T08:00:00Z",
+      "updated_at": "2026-10-17T11:00:00Z",
+      "created_by": "ellis",
+      "last_handoff_to_review_at": "2026-10-17T11:00:00Z",
+      "handoff_log": [
+        {
+          "ts": "2026-10-16T08:00:00Z",
+          "actor": "ellis",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        },
+        {
+          "ts": "2026-10-17T08:00:00Z",
+          "actor": "ellis",
+          "action": "claim",
+          "note": "Started implementation."
+        },
+        {
+          "ts": "2026-10-17T11:00:00Z",
+          "actor": "ellis",
+          "action": "handoff",
+          "to_status": "review",
+          "to_assignee": "mira",
+          "note": "Ready for review. Linked the checks and verified the sample export."
+        }
+      ],
+      "linked_artifacts": [
+        {
+          "kind": "pull_request",
+          "repo": "example-labs/field-notes",
+          "ref": "41",
+          "url": "https://github.com/example-labs/field-notes/pull/41",
+          "title_or_message": "Preserve notebook headings in offline exports",
+          "state": "open",
+          "ci_state": "failing",
+          "match_confidence": "explicit",
+          "match_reason": "Task PR number"
+        }
+      ],
+      "alert_ids": [
+        "CI_FAILING_ON_REVIEW-0",
+        "AWAITING_REVIEW_STALE-0"
+      ]
+    },
+    {
+      "id": "T-20991018-demo-0002",
+      "revision": 2,
+      "raw_status": "in_progress",
+      "display_status": "in_progress",
+      "phase": "building",
+      "derivation_rule": 5,
+      "assignee": "rowan",
+      "claimed_by": "rowan",
+      "claimed_at": "2026-10-18T08:00:00Z",
+      "return_to": null,
+      "title": "Add import progress feedback",
+      "goal": "Add import progress feedback for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/relay-kit",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "relay",
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-17T08:00:00Z",
+      "updated_at": "2026-10-18T08:00:00Z",
+      "created_by": "rowan",
+      "last_handoff_to_review_at": null,
+      "handoff_log": [
+        {
+          "ts": "2026-10-17T08:00:00Z",
+          "actor": "rowan",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        },
+        {
+          "ts": "2026-10-18T08:00:00Z",
+          "actor": "rowan",
+          "action": "claim",
+          "note": "Started implementation."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": []
+    },
+    {
+      "id": "T-20991018-demo-0003",
+      "revision": 4,
+      "raw_status": "in_progress",
+      "display_status": "in_progress",
+      "phase": "reviewing",
+      "derivation_rule": 4,
+      "assignee": "kit",
+      "claimed_by": "kit",
+      "claimed_at": "2026-10-18T11:00:00Z",
+      "return_to": "mira",
+      "title": "Review retained import history",
+      "goal": "Review retained import history for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/relay-kit",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "relay",
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-16T08:00:00Z",
+      "updated_at": "2026-10-18T11:00:00Z",
+      "created_by": "ellis",
+      "last_handoff_to_review_at": "2026-10-17T12:00:00Z",
+      "handoff_log": [
+        {
+          "ts": "2026-10-16T08:00:00Z",
+          "actor": "ellis",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        },
+        {
+          "ts": "2026-10-17T08:00:00Z",
+          "actor": "ellis",
+          "action": "claim",
+          "note": "Started implementation."
+        },
+        {
+          "ts": "2026-10-17T12:00:00Z",
+          "actor": "ellis",
+          "action": "handoff",
+          "to_status": "review",
+          "to_assignee": "kit",
+          "note": "Ready for review. Linked the checks and verified the sample export."
+        },
+        {
+          "ts": "2026-10-18T11:00:00Z",
+          "actor": "kit",
+          "action": "accept_review",
+          "note": "Checking the retention rules and history display."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": []
+    },
+    {
+      "id": "T-20991018-demo-0004",
+      "revision": 4,
+      "raw_status": "todo",
+      "display_status": "awaiting_review",
+      "phase": "review_accepted",
+      "derivation_rule": 6,
+      "assignee": "mira",
+      "claimed_by": null,
+      "claimed_at": null,
+      "return_to": "mira",
+      "title": "Clarify notebook merge conflicts",
+      "goal": "Clarify notebook merge conflicts for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/field-notes",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "field",
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-16T08:00:00Z",
+      "updated_at": "2026-10-18T09:00:00Z",
+      "created_by": "ellis",
+      "last_handoff_to_review_at": "2026-10-17T11:00:00Z",
+      "handoff_log": [
+        {
+          "ts": "2026-10-16T08:00:00Z",
+          "actor": "ellis",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        },
+        {
+          "ts": "2026-10-17T08:00:00Z",
+          "actor": "ellis",
+          "action": "claim",
+          "note": "Started implementation."
+        },
+        {
+          "ts": "2026-10-17T11:00:00Z",
+          "actor": "ellis",
+          "action": "handoff",
+          "to_status": "review",
+          "to_assignee": "mira",
+          "note": "Ready for review. Linked the checks and verified the sample export."
+        },
+        {
+          "ts": "2026-10-18T09:00:00Z",
+          "actor": "mira",
+          "action": "reassign",
+          "to_assignee": "mira",
+          "note": "Accepted review."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": [
+        "AWAITING_REVIEW_STALE-3"
+      ]
+    },
+    {
+      "id": "T-20991018-demo-0005",
+      "revision": 4,
+      "raw_status": "todo",
+      "display_status": "changes_requested",
+      "phase": null,
+      "derivation_rule": 7,
+      "assignee": "ellis",
+      "claimed_by": null,
+      "claimed_at": null,
+      "return_to": "mira",
+      "title": "Adjust retry error messages",
+      "goal": "Adjust retry error messages for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/relay-kit",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "relay",
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-16T08:00:00Z",
+      "updated_at": "2026-10-18T10:00:00Z",
+      "created_by": "ellis",
+      "last_handoff_to_review_at": "2026-10-17T11:00:00Z",
+      "handoff_log": [
+        {
+          "ts": "2026-10-16T08:00:00Z",
+          "actor": "ellis",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        },
+        {
+          "ts": "2026-10-17T08:00:00Z",
+          "actor": "ellis",
+          "action": "claim",
+          "note": "Started implementation."
+        },
+        {
+          "ts": "2026-10-17T11:00:00Z",
+          "actor": "ellis",
+          "action": "handoff",
+          "to_status": "review",
+          "to_assignee": "mira",
+          "note": "Ready for review. Linked the checks and verified the sample export."
+        },
+        {
+          "ts": "2026-10-18T10:00:00Z",
+          "actor": "mira",
+          "action": "request_changes",
+          "to_assignee": "ellis",
+          "note": "Include the skipped record count in the error summary."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": []
+    },
+    {
+      "id": "T-20991018-demo-0006",
+      "revision": 1,
+      "raw_status": "todo",
+      "display_status": "queued",
+      "phase": null,
+      "derivation_rule": 8,
+      "assignee": "rowan",
+      "claimed_by": null,
+      "claimed_at": null,
+      "return_to": null,
+      "title": "Document archive shortcuts",
+      "goal": "Document archive shortcuts for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/field-notes",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "field",
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-01T08:00:00Z",
+      "updated_at": "2026-10-01T08:00:00Z",
+      "created_by": "rowan",
+      "last_handoff_to_review_at": null,
+      "handoff_log": [
+        {
+          "ts": "2026-10-01T08:00:00Z",
+          "actor": "rowan",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": [
+        "STALE_QUEUED-5"
+      ]
+    },
+    {
+      "id": "T-20991018-demo-0007",
+      "revision": 2,
+      "raw_status": "blocked",
+      "display_status": "blocked",
+      "phase": null,
+      "derivation_rule": 2,
+      "assignee": "rowan",
+      "claimed_by": null,
+      "claimed_at": null,
+      "return_to": null,
+      "title": "Confirm import size limit",
+      "goal": "Confirm import size limit for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/relay-kit",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "relay",
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-17T08:00:00Z",
+      "updated_at": "2026-10-18T13:00:00Z",
+      "created_by": "rowan",
+      "last_handoff_to_review_at": null,
+      "handoff_log": [
+        {
+          "ts": "2026-10-17T08:00:00Z",
+          "actor": "rowan",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        },
+        {
+          "ts": "2026-10-18T13:00:00Z",
+          "actor": "rowan",
+          "action": "block",
+          "to_status": "blocked",
+          "note": "Waiting for the owner to choose a file size limit."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": []
+    },
+    {
+      "id": "T-20991018-demo-0008",
+      "revision": 3,
+      "raw_status": "done",
+      "display_status": "completed",
+      "phase": null,
+      "derivation_rule": 1,
+      "assignee": "ellis",
+      "claimed_by": null,
+      "claimed_at": null,
+      "return_to": null,
+      "title": "Normalize notebook filenames",
+      "goal": "Normalize notebook filenames for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": "example-labs/field-notes",
+      "repo_source": "explicit",
+      "unassigned_reason": null,
+      "project_slug": "field",
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-16T08:00:00Z",
+      "updated_at": "2026-10-17T10:00:00Z",
+      "created_by": "ellis",
+      "last_handoff_to_review_at": null,
+      "handoff_log": [
+        {
+          "ts": "2026-10-16T08:00:00Z",
+          "actor": "ellis",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        },
+        {
+          "ts": "2026-10-17T08:00:00Z",
+          "actor": "ellis",
+          "action": "claim",
+          "note": "Started implementation."
+        },
+        {
+          "ts": "2026-10-17T10:00:00Z",
+          "actor": "ellis",
+          "action": "complete",
+          "note": "Verified case and extension handling."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": []
+    },
+    {
+      "id": "T-20991018-demo-0009",
+      "revision": 1,
+      "raw_status": "todo",
+      "display_status": "queued",
+      "phase": null,
+      "derivation_rule": 8,
+      "assignee": "kit",
+      "claimed_by": null,
+      "claimed_at": null,
+      "return_to": null,
+      "title": "Map shortcut maintenance to a repository",
+      "goal": "Map shortcut maintenance to a repository for the next demo snapshot.",
+      "acceptance_criteria": [
+        "Verify the expected result using the synthetic fixture."
+      ],
+      "constraints": [
+        "Use only the example dataset."
+      ],
+      "priority": null,
+      "labels": [],
+      "superseded_by": null,
+      "repo": null,
+      "repo_source": "unassigned",
+      "unassigned_reason": "no_repo_or_workspace",
+      "project_slug": null,
+      "branch": null,
+      "explicit_pr_number": null,
+      "explicit_commit_sha": null,
+      "created_at": "2026-10-18T08:00:00Z",
+      "updated_at": "2026-10-18T08:00:00Z",
+      "created_by": "kit",
+      "last_handoff_to_review_at": null,
+      "handoff_log": [
+        {
+          "ts": "2026-10-18T08:00:00Z",
+          "actor": "kit",
+          "action": "create",
+          "note": "Recorded the scope and acceptance criteria."
+        }
+      ],
+      "linked_artifacts": [],
+      "alert_ids": []
+    }
+  ],
+  "alerts": [
+    {
+      "id": "CI_FAILING_ON_REVIEW-0",
+      "code": "CI_FAILING_ON_REVIEW",
+      "severity": "high",
+      "task_id": "T-20991018-demo-0001",
+      "repo": "example-labs/field-notes",
+      "title": "Review has failing checks",
+      "reason": "An open linked pull request has failing CI.",
+      "muted_by_default": false,
+      "suggested_action": "Inspect the linked pull request checks."
+    },
+    {
+      "id": "AWAITING_REVIEW_STALE-0",
+      "code": "AWAITING_REVIEW_STALE",
+      "severity": "medium",
+      "task_id": "T-20991018-demo-0001",
+      "repo": "example-labs/field-notes",
+      "title": "Review is overdue",
+      "reason": "The last handoff to review exceeds the review SLA.",
+      "muted_by_default": false,
+      "suggested_action": "Check in with the reviewer."
+    },
+    {
+      "id": "AWAITING_REVIEW_STALE-3",
+      "code": "AWAITING_REVIEW_STALE",
+      "severity": "medium",
+      "task_id": "T-20991018-demo-0004",
+      "repo": "example-labs/field-notes",
+      "title": "Review is overdue",
+      "reason": "The last handoff to review exceeds the review SLA.",
+      "muted_by_default": false,
+      "suggested_action": "Check in with the reviewer."
+    },
+    {
+      "id": "STALE_QUEUED-5",
+      "code": "STALE_QUEUED",
+      "severity": "info",
+      "task_id": "T-20991018-demo-0006",
+      "repo": "example-labs/field-notes",
+      "title": "Queued task is stale",
+      "reason": "The task has been idle beyond the queue threshold.",
+      "muted_by_default": true,
+      "suggested_action": "Review whether the task is still needed."
+    }
+  ],
+  "activity": [
+    {
+      "id": "example-labs/field-notes-pr-41",
+      "ts": "2026-10-18T14:00:00Z",
+      "kind": "pr_opened",
+      "repo": "example-labs/field-notes",
+      "task_id": null,
+      "actor": null,
+      "summary": "Preserve notebook headings in offline exports",
+      "url": "https://github.com/example-labs/field-notes/pull/41"
+    },
+    {
+      "id": "example-labs/relay-kit-commit-babababababababababababababababababababa",
+      "ts": "2026-10-18T14:00:00Z",
+      "kind": "commit",
+      "repo": "example-labs/relay-kit",
+      "task_id": null,
+      "actor": null,
+      "summary": "Add progress events to the import runner",
+      "url": "https://github.com/example-labs/relay-kit/commit/babababababababababababababababababababa"
+    },
+    {
+      "id": "handoff-6-1",
+      "ts": "2026-10-18T13:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0007",
+      "actor": "rowan",
+      "summary": "Waiting for the owner to choose a file size limit.",
+      "url": null
+    },
+    {
+      "id": "example-labs/field-notes-commit-cacacacacacacacacacacacacacacacacacacaca",
+      "ts": "2026-10-18T12:00:00Z",
+      "kind": "commit",
+      "repo": "example-labs/field-notes",
+      "task_id": null,
+      "actor": null,
+      "summary": "Keep attachment order stable in exports",
+      "url": "https://github.com/example-labs/field-notes/commit/cacacacacacacacacacacacacacacacacacacaca"
+    },
+    {
+      "id": "handoff-2-3",
+      "ts": "2026-10-18T11:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0003",
+      "actor": "kit",
+      "summary": "Checking the retention rules and history display.",
+      "url": null
+    },
+    {
+      "id": "handoff-4-3",
+      "ts": "2026-10-18T10:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0005",
+      "actor": "mira",
+      "summary": "Include the skipped record count in the error summary.",
+      "url": null
+    },
+    {
+      "id": "handoff-3-3",
+      "ts": "2026-10-18T09:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0004",
+      "actor": "mira",
+      "summary": "Accepted review.",
+      "url": null
+    },
+    {
+      "id": "handoff-1-1",
+      "ts": "2026-10-18T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0002",
+      "actor": "rowan",
+      "summary": "Started implementation.",
+      "url": null
+    },
+    {
+      "id": "handoff-8-0",
+      "ts": "2026-10-18T08:00:00Z",
+      "kind": "handoff",
+      "repo": null,
+      "task_id": "T-20991018-demo-0009",
+      "actor": "kit",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-2-2",
+      "ts": "2026-10-17T12:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0003",
+      "actor": "ellis",
+      "summary": "Ready for review. Linked the checks and verified the sample export.",
+      "url": null
+    },
+    {
+      "id": "handoff-0-2",
+      "ts": "2026-10-17T11:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0001",
+      "actor": "ellis",
+      "summary": "Ready for review. Linked the checks and verified the sample export.",
+      "url": null
+    },
+    {
+      "id": "handoff-3-2",
+      "ts": "2026-10-17T11:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0004",
+      "actor": "ellis",
+      "summary": "Ready for review. Linked the checks and verified the sample export.",
+      "url": null
+    },
+    {
+      "id": "handoff-4-2",
+      "ts": "2026-10-17T11:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0005",
+      "actor": "ellis",
+      "summary": "Ready for review. Linked the checks and verified the sample export.",
+      "url": null
+    },
+    {
+      "id": "handoff-7-2",
+      "ts": "2026-10-17T10:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0008",
+      "actor": "ellis",
+      "summary": "Verified case and extension handling.",
+      "url": null
+    },
+    {
+      "id": "handoff-0-1",
+      "ts": "2026-10-17T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0001",
+      "actor": "ellis",
+      "summary": "Started implementation.",
+      "url": null
+    },
+    {
+      "id": "handoff-1-0",
+      "ts": "2026-10-17T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0002",
+      "actor": "rowan",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-2-1",
+      "ts": "2026-10-17T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0003",
+      "actor": "ellis",
+      "summary": "Started implementation.",
+      "url": null
+    },
+    {
+      "id": "handoff-3-1",
+      "ts": "2026-10-17T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0004",
+      "actor": "ellis",
+      "summary": "Started implementation.",
+      "url": null
+    },
+    {
+      "id": "handoff-4-1",
+      "ts": "2026-10-17T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0005",
+      "actor": "ellis",
+      "summary": "Started implementation.",
+      "url": null
+    },
+    {
+      "id": "handoff-6-0",
+      "ts": "2026-10-17T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0007",
+      "actor": "rowan",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-7-1",
+      "ts": "2026-10-17T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0008",
+      "actor": "ellis",
+      "summary": "Started implementation.",
+      "url": null
+    },
+    {
+      "id": "handoff-0-0",
+      "ts": "2026-10-16T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0001",
+      "actor": "ellis",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-2-0",
+      "ts": "2026-10-16T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0003",
+      "actor": "ellis",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-3-0",
+      "ts": "2026-10-16T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0004",
+      "actor": "ellis",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-4-0",
+      "ts": "2026-10-16T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/relay-kit",
+      "task_id": "T-20991018-demo-0005",
+      "actor": "ellis",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-7-0",
+      "ts": "2026-10-16T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0008",
+      "actor": "ellis",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    },
+    {
+      "id": "handoff-5-0",
+      "ts": "2026-10-01T08:00:00Z",
+      "kind": "handoff",
+      "repo": "example-labs/field-notes",
+      "task_id": "T-20991018-demo-0006",
+      "actor": "rowan",
+      "summary": "Recorded the scope and acceptance criteria.",
+      "url": null
+    }
+  ],
+  "errors": [
+    {
+      "code": "UNMAPPED_TASK",
+      "severity": "warning",
+      "scope": "T-20991018-demo-0009",
+      "message": "Task has no repository binding.",
+      "observed_at": "2026-10-18T15:00:00Z"
+    }
+  ]
+}

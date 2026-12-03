@@ -4,3 +4,4 @@ dist/
 agent-colonel.local.json
 agent-colonel.sync.json
 snapshot.json
+!examples/snapshot.json

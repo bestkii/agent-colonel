@@ -9,6 +9,7 @@ import { readHub } from "../readers/hub-reader.js";
 import { GitHubClient } from "../github/client.js";
 import { emptyRepository, fetchRepository, getMetadata, recordError } from "../github/repository.js";
 import { dateNow, diagnostic, errorCode, readJson, relativeToConfig } from "../runtime.js";
+import { readWebAssets } from "../web-assets.js";
 
 export async function loadSyncConfig(path: string) {
   const config = SyncConfigSchema.parse(await readJson(path));
@@ -16,7 +17,7 @@ export async function loadSyncConfig(path: string) {
 }
 
 export async function sync(config: SyncConfig, options: {
-  output: string; dryRun?: boolean; client?: GitHubClient; print?: (line: string) => void; now?: () => string;
+  output: string; siteDir?: string; dryRun?: boolean; client?: GitHubClient; print?: (line: string) => void; now?: () => string;
 }) {
   const client = options.client ?? new GitHubClient(process.env.GITHUB_TOKEN);
   const now = (options.now ?? dateNow)();
@@ -86,8 +87,22 @@ export async function sync(config: SyncConfig, options: {
   const snapshot = assembleSnapshot(base, publicStore, bindings.filter((item) => permitted(item.repo)), repos,
     safeErrors, { ...config, exclude_repos: [...exclusions] });
   const encoded = serializePublicSnapshot(snapshot);
-  await writeSnapshot(options.output, config.hub_path, encoded);
-  (options.print ?? console.log)("Public snapshot written.");
+  if (options.siteDir) {
+    const { index, assets } = await readWebAssets();
+    const files = [...assets].map(([path, asset]) => [join(options.siteDir!, path.slice(1)), asset.body] as const);
+    const snapshotFile = join(options.siteDir, "snapshot.json");
+    const indexFile = join(options.siteDir, "index.html");
+    for (const path of [...files.map(([asset]) => asset), snapshotFile, indexFile]) {
+      await rejectStorePath(dirname(path), basename(path), config.hub_path);
+    }
+    for (const [path, data] of files) await writeOutput(path, config.hub_path, data);
+    await writeOutput(snapshotFile, config.hub_path, encoded);
+    await writeOutput(indexFile, config.hub_path, index);
+    (options.print ?? console.log)("Public dashboard site written.");
+  } else {
+    await writeOutput(options.output, config.hub_path, encoded);
+    (options.print ?? console.log)("Public snapshot written.");
+  }
 }
 
 function repoNames(store: Store, bindings: readonly (string | null)[]) {
@@ -106,7 +121,7 @@ function estimateBudget(hub: string, store: Store, bindings: readonly (string | 
     names.reduce((total, name) => total + sum(store.tasks.filter((_, index) => bindings[index] === name)), 0);
 }
 
-async function writeSnapshot(output: string, root: string, data: string) {
+async function writeOutput(output: string, root: string, data: string | Uint8Array) {
   const parent = dirname(resolve(output));
   await rejectStorePath(parent, basename(output), root);
   await fs.mkdir(parent, { recursive: true });
@@ -140,7 +155,7 @@ async function rejectStorePath(parent: string, name: string, root: string) {
       if (!isAbsolute(location) && parts[0] !== ".." &&
           ([".git", ".state", "data", "projects", "tasks", "roster.json"].includes(components[0].toLowerCase()) ||
            components.slice(0, -1).some((part) => part.toLowerCase() === ".git"))) {
-        throw new Error("Snapshot output cannot target task-store files.");
+        throw new Error("Public output cannot target task-store files.");
       }
       return;
     }

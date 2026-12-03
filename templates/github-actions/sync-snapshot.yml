@@ -33,10 +33,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           test -n "$COLONEL_PACKAGE"
-          npx --yes --package="$COLONEL_PACKAGE" -- colonel sync --hub-dir . --output site/snapshot.json
+          npx --yes --package="$COLONEL_PACKAGE" -- colonel sync --hub-dir . --site-dir "$RUNNER_TEMP/colonel-site"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
-          path: site
+          path: ${{ runner.temp }}/colonel-site
 
   deploy:
     runs-on: ubuntu-latest

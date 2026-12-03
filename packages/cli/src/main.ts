@@ -8,7 +8,7 @@ const help = [
   "  colonel init [directory] [--dry-run]",
   "  colonel validate [directory]",
   "  colonel serve [--config FILE] [--port NUMBER]",
-  "  colonel sync [--config FILE] [--hub-dir DIR] [--hub-repo OWNER/REPO] [--output FILE] [--dry-run]",
+  "  colonel sync [--config FILE] [--hub-dir DIR] [--hub-repo OWNER/REPO] [--output FILE | --site-dir DIR] [--dry-run]",
 ].join("\n");
 
 async function main([command, ...args]: string[]) {
@@ -46,8 +46,9 @@ async function main([command, ...args]: string[]) {
     case "sync": {
       const { values } = parseArgs({ args, options: {
         config: { type: "string" }, "hub-dir": { type: "string" }, "hub-repo": { type: "string" },
-        output: { type: "string" }, "dry-run": { type: "boolean" },
+        output: { type: "string" }, "site-dir": { type: "string" }, "dry-run": { type: "boolean" },
       } });
+      if (values.output !== undefined && values["site-dir"] !== undefined) throw new Error("Specify either --output or --site-dir.");
       const { sync, loadSyncConfig } = await import("./commands/sync.js");
       const { SyncConfigSchema } = await import("../../shared/src/schema/config.js");
       const config = values.config ? await loadSyncConfig(resolve(values.config)) : {};
@@ -56,7 +57,8 @@ async function main([command, ...args]: string[]) {
         hub_path: values["hub-dir"] ?? ("hub_path" in config ? config.hub_path : "."),
       });
       await sync({ ...parsed, hub_path: resolve(parsed.hub_path) },
-        { output: resolve(values.output ?? "snapshot.json"), dryRun: values["dry-run"] });
+        { output: resolve(values.output ?? "snapshot.json"), siteDir: values["site-dir"] === undefined ?
+          undefined : resolve(values["site-dir"]), dryRun: values["dry-run"] });
       return;
     }
     default:

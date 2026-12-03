@@ -1,4 +1,4 @@
-name: Stage A checks
+name: Agent Colonel checks
 
 on:
   push:
@@ -24,5 +24,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm test
       - run: npm pack --dry-run
