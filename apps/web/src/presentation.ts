@@ -1,3 +1,4 @@
+import { translate, type Language } from "./i18n.js";
 import type { DashboardSnapshot } from "../../../packages/shared/src/schema/snapshot.js";
 
 export type Task = DashboardSnapshot["tasks"][number];
@@ -13,9 +14,9 @@ export const taskLabels = {
 
 export const taskState = (task: Task) => task.phase ?? task.display_status;
 
-export const activityLabels: Record<Activity["kind"], string> = {
+export const activityLabels = {
   handoff: "Task update", commit: "Commit", pr_opened: "Pull request", pr_merged: "Merged pull request",
-};
+} as const satisfies Record<Activity["kind"], string>;
 
 export const ruleText = [
   "The task was completed.",
@@ -28,20 +29,21 @@ export const ruleText = [
   "The task is queued and has no active claim.",
 ] as const;
 
-export function formatAge(iso: string, now: number): string {
+export function formatAge(iso: string, now: number, lang: Language = "en"): string {
   const seconds = Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
-  if (!Number.isFinite(seconds)) return "unknown";
-  if (seconds < 60) return `${seconds}s ago`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (!Number.isFinite(seconds)) return translate(lang, "No timestamp");
+  if (seconds < 60) return translate(lang, "{n}s ago", { n: seconds });
+  if (seconds < 3600) return translate(lang, "{n}m ago", { n: Math.floor(seconds / 60) });
+  if (seconds < 86400) return translate(lang, "{n}h ago", { n: Math.floor(seconds / 3600) });
+  return translate(lang, "{n}d ago", { n: Math.floor(seconds / 86400) });
 }
 
-const dateTime = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+const dates = Object.fromEntries(["en", "zh"].map((locale) => [locale,
+  new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })]));
 
-export function formatTime(iso: string): string {
+export function formatTime(iso: string, lang: Language = "en"): string {
   const stamp = Date.parse(iso);
-  return Number.isFinite(stamp) ? dateTime.format(stamp) + " UTC" : iso;
+  return Number.isFinite(stamp) ? dates[lang]!.format(stamp) + " UTC" : iso;
 }
 
 export function humanize(value: string): string {

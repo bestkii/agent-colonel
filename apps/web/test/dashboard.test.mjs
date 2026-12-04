@@ -46,7 +46,7 @@ async function openBrowser(t, url) {
 async function navigate(page, name) {
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name, exact: true }).click();
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
-  await page.getByText("Data Health", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Data Health", exact: true }).waitFor();
 }
 
 async function verifyNoExternal(t, { page, traffic, browserErrors, origin }, expectedPath) {
@@ -127,10 +127,11 @@ test("M10/M11/M12 local SPA renders diagnostics and all views with zero external
       cookie.httpOnly && cookie.sameSite === "Strict"));
     await page.getByText("Local workspace", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Needs Your Attention" }).waitFor();
-    await page.getByText("Data Health", { exact: true }).click();
+    await page.getByRole("button", { name: "Data Health", exact: true }).click();
     await page.getByText("Malformed file", { exact: true }).waitFor();
     await page.getByText("Github rate limited", { exact: true }).waitFor();
     await page.getByText("Unmapped task", { exact: true }).waitFor();
+    await page.keyboard.press("Escape");
     const fetchAgain = page.waitForResponse((result) => new URL(result.url()).pathname === "/api/snapshot");
     await page.getByRole("button", { name: "Refresh snapshot" }).click();
     const refreshed = await fetchAgain;
@@ -166,7 +167,7 @@ test("M10/M11/M12 local SPA renders diagnostics and all views with zero external
   });
 
 test("M11/M12 the assembled static Pages site loads at a subpath with zero external requests or CSP violations",
-  { timeout: 45_000 }, async (t) => {
+  { timeout: 90_000 }, async (t) => {
     const root = await temporary(t);
     const hub = await hubFixture(join(root, "hub"));
     const output = join(root, "site");
@@ -192,7 +193,8 @@ test("M11/M12 the assembled static Pages site loads at a subpath with zero exter
     }).listen(0, "127.0.0.1");
     await once(site, "listening");
     t.after(() => new Promise((done) => { site.close(done); site.closeAllConnections(); }));
-    const visit = await openBrowser(t, "http://127.0.0.1:" + site.address().port + publicPath);
+    const url = "http://127.0.0.1:" + site.address().port + publicPath;
+    const visit = await openBrowser(t, url);
     const { page, traffic } = visit;
     const threshold = Date.parse(example.generated_at) + example.expected_refresh_seconds * 2000;
     await page.clock.setFixedTime(threshold);
@@ -232,4 +234,151 @@ test("M11/M12 the assembled static Pages site loads at a subpath with zero exter
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     assert.ok(!traffic.some((url) => new URL(url).pathname.startsWith("/api/")));
     await verifyNoExternal(t, visit, publicPath + "snapshot.json");
+    const screenshots = process.env.COLONEL_SCREENSHOT_DIR;
+    if (screenshots) await fs.mkdir(screenshots, { recursive: true });
+    await examineSnapshot(t, await openBrowser(t, url), "example", screenshots);
+    await fs.writeFile(join(output, "snapshot.json"), JSON.stringify(denseExample(example)));
+    await examineSnapshot(t, await openBrowser(t, url), "dense", screenshots);
   });
+
+const cn = {
+  toggle: "\u4e2d\u6587", nav: "\u4e3b\u5bfc\u822a", overview: "\u603b\u89c8",
+  projects: "\u9879\u76ee", themeLight: "\u6d45\u8272", themeDark: "\u6df1\u8272",
+  health: "\u6570\u636e\u8bca\u65ad", attention: "\u9700\u8981\u4f60\u5173\u6ce8",
+  awaiting: "\u5f85\u5ba1\u6838", tasks: "\u4efb\u52a1", commits: "\u63d0\u4ea4\u4e0e PR",
+};
+const handoffMarker = "Synthetic handoff detail stays in the Inspector.";
+const goalMarker = "Synthetic detailed goal stays in the Inspector.";
+
+function denseExample(example) {
+  const dense = structuredClone(example);
+  const sourceRepo = dense.repositories[0];
+  const sourceTask = dense.tasks.find((task) => task.handoff_log.length && task.repo === sourceRepo.repo);
+  for (let index = 0; index < 8; index++) {
+    const name = "synthetic-workstream-" + (index + 1);
+    const repo = "example-labs/" + name;
+    const longTitle = "Synthetic workstream " + (index + 1) + ": preserve a very long title without hiding the status badges or timestamps";
+    dense.projects.push({ ...dense.projects[0], name, slug: name, repos: [repo] });
+    dense.repositories.push({ ...sourceRepo, repo, project_slug: name, url: "https://github.com/" + repo });
+    const taskId = "T-20991201-demo-" + String(index + 10).padStart(4, "0");
+    const agentId = "fixture-agent-" + index;
+    const alert = { ...dense.alerts[0], id: "fixture-alert-" + index, task_id: taskId, repo,
+      title: dense.alerts[0].title, reason: handoffMarker + "\n\n" + handoffMarker };
+    const activeTaskId = "T-20991202-demo-" + String(index + 10).padStart(4, "0");
+    const agent = { ...dense.agents[0], id: agentId, display_name: "Fixture Agent " + (index + 1),
+      active_task_ids: [activeTaskId], review_queue_task_ids: [taskId], changes_requested_task_ids: [] };
+    dense.agents.push(agent);
+    const task = { ...sourceTask, id: taskId, repo, project_slug: name, assignee: agentId, title: longTitle,
+      phase: null, raw_status: "review", display_status: "awaiting_review", alert_ids: [alert.id],
+      goal: goalMarker + "\n\n" + goalMarker, handoff_log: sourceTask.handoff_log.map((handoff) =>
+        ({ ...handoff, note: handoffMarker + "\n\n" + handoffMarker })) };
+    dense.tasks.push(task, { ...task, id: activeTaskId, raw_status: "in_progress", phase: "building", display_status: "in_progress",
+      alert_ids: [] });
+    dense.alerts.push(alert);
+    dense.activity.unshift({ id: "fixture-handoff-" + index, ts: task.updated_at, kind: "handoff",
+      repo, task_id: taskId, actor: agentId, summary: handoffMarker + "\n\n" + handoffMarker, url: null });
+  }
+  dense.repositories.push(...dense.repositories.splice(0, example.repositories.length));
+  dense.agents.push(...dense.agents.splice(0, example.agents.length));
+  return PublicDashboardSnapshotSchema.parse(dense);
+}
+
+async function assertCompact(page) {
+  const result = await page.evaluate(() => ({
+    noOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+    hasRows: document.querySelectorAll(".compact-row .row-title").length > 0,
+    singleLine: [...document.querySelectorAll(".compact-row .row-title, .glance-task")].every((row) => {
+      const style = getComputedStyle(row);
+      return style.whiteSpace === "nowrap" && style.textOverflow === "ellipsis" && style.overflowX === "hidden";
+    }),
+    unclippedPills: [...document.querySelectorAll(".compact-row .pill")].every((pill) => {
+      const rect = pill.getBoundingClientRect();
+      return pill.scrollWidth <= pill.clientWidth + 1 && rect.right <= window.innerWidth + 1 && rect.left >= 0;
+    }),
+  }));
+  assert.deepEqual(result, { noOverflow: true, hasRows: true, singleLine: true, unclippedPills: true });
+}
+
+async function examineSnapshot(t, visit, label, outputPath) {
+  const { page } = visit;
+  const shot = async (name) => {
+    if (outputPath) await page.screenshot({ path: join(outputPath, label + "-" + name + ".png"), animations: "disabled" });
+  };
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const nav = (name, language = "en") => page.getByRole("navigation", { name: language === "zh" ? cn.nav : "Primary navigation" })
+    .getByRole("link", { name, exact: true });
+  await page.getByRole("heading", { name: "Needs Your Attention" }).waitFor();
+  await button("Light").click();
+  const strip = page.getByRole("region", { name: "Who is doing what" });
+  await strip.getByRole("link").first().waitFor();
+  assert.ok(await strip.getByRole("link").count() >= 4);
+  assert.equal(await page.locator(".compact-feed > li").count(), 6);
+  await button("Show more").click();
+  assert.equal(await page.locator(".compact-feed > li").count(), 12);
+  await page.reload();
+  await page.getByRole("heading", { name: "Needs Your Attention" }).waitFor();
+  await assertCompact(page);
+  assert.equal(await page.locator("main").getByText(handoffMarker, { exact: false }).count(), 0);
+  assert.equal(await page.locator("main").getByText(goalMarker, { exact: false }).count(), 0);
+  await shot("overview-light-en");
+  if (label === "dense") {
+    const decisions = page.locator(".attention-section").first();
+    assert.equal(await decisions.locator(".task-row").count(), 4);
+    await decisions.getByRole("button", { name: /Show all/ }).click();
+    assert.ok(await decisions.locator(".task-row").count() > 4);
+    await decisions.getByRole("button", { name: "Show fewer" }).click();
+  }
+  await strip.locator(".glance-task").first().click();
+  await page.getByRole("dialog").getByRole("heading", { name: "Handoff history" }).waitFor();
+  await page.keyboard.press("Escape");
+  await strip.getByRole("link").first().click();
+  await page.getByRole("heading", { name: "Agents", level: 1 }).waitFor();
+  await assertCompact(page);
+  await nav("Overview").click();
+  await button(cn.toggle).click();
+  await button(cn.themeDark).click();
+  await page.reload();
+  await page.getByRole("heading", { name: cn.attention }).waitFor();
+  assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
+  assert.equal(await page.evaluate(() => localStorage.getItem("colonel.lang")), "zh");
+  assert.ok(await page.locator(".pill").getByText(cn.awaiting, { exact: true }).count() > 0);
+  await button(cn.health).click();
+  await page.getByRole("dialog", { name: new RegExp(cn.health) }).waitFor();
+  await page.keyboard.press("Escape");
+  await assertCompact(page);
+  await shot("overview-dark-zh");
+  await button(cn.themeLight).click();
+  await nav(cn.projects, "zh").click();
+  await page.getByRole("heading", { name: cn.projects, exact: true, level: 1 }).waitFor();
+  const repo = page.locator(".repo-card").first();
+  assert.equal(await repo.getByRole("button", { name: cn.tasks, exact: true }).getAttribute("aria-pressed"), "true");
+  await repo.getByRole("button", { name: cn.commits, exact: true }).click();
+  await repo.locator(".repo-columns").waitFor();
+  assert.equal(await repo.locator(".task-row").count(), 0);
+  await repo.getByRole("button", { name: cn.tasks, exact: true }).click();
+  await repo.locator(".task-row").first().waitFor();
+  await assertCompact(page);
+  if (label === "dense") assert.match(await repo.getByRole("heading").first().innerText(), /synthetic-workstream-1/);
+  await shot("projects-light-zh");
+  await button("EN").click();
+  await button("Dark").click();
+  if (label === "dense") {
+    await page.locator(".repo-card").filter({ hasText: "synthetic-workstream-1" }).first().locator(".task-row").first().click();
+    await page.getByRole("dialog").getByText(goalMarker, { exact: false }).waitFor();
+    assert.ok(await page.getByRole("dialog").getByText(handoffMarker, { exact: false }).count() > 0);
+  } else {
+    await inspect(page, "Review offline notebook export");
+  }
+  await shot("inspector-dark-en");
+  await page.keyboard.press("Escape");
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ["Projects", "Agents", "Overview"]) {
+    await nav(route).click();
+    await page.getByRole("heading", { name: route, level: 1 }).waitFor();
+    await assertCompact(page);
+  }
+  await button(cn.toggle).click();
+  await assertCompact(page);
+  await shot("overview-mobile-zh");
+  await verifyNoExternal(t, visit, publicPath + "snapshot.json");
+}

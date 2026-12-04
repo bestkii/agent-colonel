@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useState, type ReactNode } from "react";
-import { formatTime, humanize, taskLabels, taskState, type Task } from "../presentation.js";
+import { translateKnown, useLanguage, useText } from "../i18n.js";
+import { formatAge, formatTime, humanize, taskLabels, taskState, type Task } from "../presentation.js";
 
 export function SafeLink({ href, children }: { href: string; children: ReactNode }) {
   const valid = URL.canParse(href) && /^https?:\/\//i.test(href) && ["http:", "https:"].includes(new URL(href).protocol);
@@ -21,18 +22,34 @@ export function Pill({ tone, children }: { tone: string; children: ReactNode }) 
 
 export function TaskStatus({ task }: { task: Task }) {
   const state = taskState(task);
-  return <Pill tone={state}>{taskLabels[state]}</Pill>;
+  const t = useText();
+  return <Pill tone={state}>{t(taskLabels[state])}</Pill>;
 }
 
 export function Time({ iso, children }: { iso: string; children?: ReactNode }) {
-  return <time dateTime={iso} title={formatTime(iso)}>{children ?? formatTime(iso)}</time>;
+  const lang = useLanguage();
+  return <time dateTime={iso} title={formatTime(iso, lang)}>{children ?? formatTime(iso, lang)}</time>;
 }
 
-export function TaskButton({ task, onOpen }: { task: Task; onOpen: (task: Task) => void }) {
-  return <button className="task-row" type="button" onClick={() => onOpen(task)}>
-    <span><span className="row-title">{task.title}</span><span className="row-meta mono">{task.id}</span></span>
+export function ShortRepo({ repo }: { repo?: string | null }) {
+  const t = useText();
+  const name = repo?.split("/").at(-1);
+  const compact = name && name.length > 12 ? name.slice(0, 3) + "…" + name.slice(-5) : name;
+  return <span className="row-meta compact-repo truncate" title={repo ?? undefined}>{compact ?? t("Unassigned")}</span>;
+}
+
+export function Vocabulary({ value }: { value: string }) {
+  const lang = useLanguage();
+  return translateKnown(lang, humanize(value));
+}
+
+export function TaskButton({ task, onOpen, now = Date.now() }: { task: Task; onOpen: (task: Task) => void; now?: number }) {
+  const lang = useLanguage();
+  return <button className="task-row compact-row" type="button" onClick={() => onOpen(task)}>
+    <span className="row-title truncate" title={task.title}>{task.title}</span>
     <TaskStatus task={task}/>
-    <span className="chevron" aria-hidden="true">›</span>
+    <ShortRepo repo={task.repo}/>
+    <Time iso={task.updated_at}>{formatAge(task.updated_at, now, lang)}</Time>
   </button>;
 }
 
@@ -44,6 +61,7 @@ export function CopyTools({ actions, notify }: {
   actions: { label: string; text: () => string; disabled?: boolean; disabledReason?: string }[];
   notify: (message: string) => void;
 }) {
+  const t = useText();
   const [fallback, setFallback] = useState<{ label: string; text: string }>();
   const selectFallback = useCallback((field: HTMLTextAreaElement | null) => {
     if (field && fallback) {
@@ -56,7 +74,7 @@ export function CopyTools({ actions, notify }: {
     try {
       await navigator.clipboard.writeText(text);
       setFallback(undefined);
-      notify(label + " copied.");
+      notify(t("{label} copied.", { label }));
     } catch {
       setFallback({ label, text });
     }
@@ -65,19 +83,19 @@ export function CopyTools({ actions, notify }: {
     <div className="button-group">
       {actions.map(({ label, text, disabled, disabledReason }) =>
         <button key={label} type="button" className="button" disabled={disabled} title={disabledReason}
-          onClick={() => { void copy(label, text); }}>Copy {label}</button>)}
+          onClick={() => { void copy(label, text); }}>{t("Copy {label}", { label })}</button>)}
     </div>
     {fallback && <div className="copy-fallback">
       <label>
-        Clipboard unavailable. Press Ctrl+C or Command+C to copy the selected text.
+        {t("Clipboard unavailable. Press Ctrl+C or Command+C to copy the selected text.")}
         <textarea key={fallback.label} readOnly value={fallback.text} rows={4}
           ref={selectFallback}
-          onCopy={() => { notify(fallback.label + " copied."); }}/>
+          onCopy={() => { notify(t("{label} copied.", { label: fallback.label })); }}/>
       </label>
     </div>}
   </>;
 }
 
 export function DiagnosticCode({ code }: { code: string }) {
-  return <span className="mono" title={code}>{humanize(code.toLowerCase())}</span>;
+  return <span className="mono" title={code}><Vocabulary value={code.toLowerCase()}/></span>;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { initialLanguage, LanguageContext, languageKey, languageLabels, useText } from "./i18n.js";
 import { isSnapshotStale } from "../../../packages/shared/src/engine/snapshot.js";
 import { DataHealth } from "./components/DataHealth.js";
 import { Inspector } from "./components/Inspector.js";
@@ -17,7 +18,7 @@ const views = {
   agents: { title: "Agents", icon: "◎", caption: "Assignments, review queues, and linked task activity." },
   projects: { title: "Projects", icon: "▱", caption: "Repository status, Git evidence, and mapped tasks." },
   protocol: { title: "Protocol & Setup", icon: "≡", caption: "Execution modes, Hub rules, and setup." },
-};
+} as const;
 type View = keyof typeof views;
 const themes = ["System", "Light", "Dark"] as const;
 type Theme = typeof themes[number];
@@ -39,27 +40,42 @@ function selectedTheme(): Theme {
 }
 
 function QuickFilter({ tasks, close, open }: { tasks: Task[]; close: () => void; open: (task: Task) => void }) {
+  const t = useText();
   const [query, setQuery] = useState("");
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matches = tasks.filter((task) => {
-    const searchable = [task.id, task.title, task.repo, task.assignee, taskLabels[taskState(task)]].join(" ").toLowerCase();
+    const searchable = [task.id, task.title, task.repo, task.assignee, taskLabels[taskState(task)], t(taskLabels[taskState(task)])].join(" ").toLowerCase();
     return terms.every((word) => searchable.includes(word));
   });
   return <Modal titleId="quick-filter-title" className="quick-dialog" close={close} initialFocus='input[type="search"]'>
     <section className="quick-content">
-      <div className="row-heading"><h2 id="quick-filter-title">Quick filter</h2>
-        <button className="button icon-button" type="button" aria-label="Close quick filter" onClick={close}>×</button></div>
-      <input type="search" placeholder="Task ID, title, repository or status" aria-label="Filter tasks" value={query}
+      <div className="row-heading"><h2 id="quick-filter-title">{t("Quick filter")}</h2>
+        <button className="button icon-button" type="button" aria-label={t("Close quick filter")} onClick={close}>×</button></div>
+      <input type="search" placeholder={t("Task ID, title, repository or status")} aria-label={t("Filter tasks")} value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}/>
-      <p className="row-meta">{matches.length} {matches.length === 1 ? "task" : "tasks"}</p>
+      <p className="row-meta">{t(matches.length === 1 ? "{n} task" : "{n} tasks", { n: matches.length })}</p>
       {matches.length ? <ul className="rows">{matches.slice(0, 30).map((task, index) =>
-        <li key={task.id + index}><TaskButton task={task} onOpen={open}/></li>)}</ul> : <Empty>No matching tasks.</Empty>}
-      {matches.length > 30 && <p className="row-meta">Showing 30 results. Narrow the filter to see other tasks.</p>}
+        <li key={task.id + index}><TaskButton task={task} onOpen={open}/></li>)}</ul> : <Empty>{t("No matching tasks.")}</Empty>}
+      {matches.length > 30 && <p className="row-meta">{t("Showing 30 results. Narrow the filter to see other tasks.")}</p>}
     </section>
   </Modal>;
 }
 
 export function App({ provider }: { provider: SnapshotProvider }) {
+  const [language, setLanguage] = useState(initialLanguage);
+  useEffect(() => {
+    document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+    try { localStorage.setItem(languageKey, language); } catch { /* Preference applies for this visit. */ }
+  }, [language]);
+  return <LanguageContext.Provider value={language}>
+    <Dashboard provider={provider} setLanguage={setLanguage} language={language}/>
+  </LanguageContext.Provider>;
+}
+
+function Dashboard({ provider, language, setLanguage }: {
+  provider: SnapshotProvider; language: keyof typeof languageLabels; setLanguage: (language: keyof typeof languageLabels) => void;
+}) {
+  const t = useText();
   const { snapshot, error, loading, refresh } = useSnapshot(provider);
   const [view, setView] = useState(selectedView);
   const [theme, setTheme] = useState(selectedTheme);
@@ -113,19 +129,24 @@ export function App({ provider }: { provider: SnapshotProvider }) {
     <a className="skip-link" href="#dashboard" onClick={(event) => {
       event.preventDefault();
       document.getElementById("dashboard")?.focus();
-    }}>Skip to content</a>
+    }}>{t("Skip to content")}</a>
     <aside className="sidebar">
       <div className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/></span><div>
-        <strong>Agent Colonel</strong><span>Mission Control</span></div></div>
-      <nav aria-label="Primary navigation">
+        <strong>Agent Colonel</strong><span>{t("Mission Control")}</span></div></div>
+      <nav aria-label={t("Primary navigation")}>
         {(Object.keys(views) as View[]).map((id) => <a key={id} href={"#" + id} aria-current={view === id ? "page" : undefined}>
-          <span className="nav-icon" aria-hidden="true">{views[id].icon}</span>{views[id].title}</a>)}
+          <span className="nav-icon" aria-hidden="true">{views[id].icon}</span>{t(views[id].title)}</a>)}
       </nav>
       <div className="sidebar-footer">
-        <span className="theme-label">Appearance</span>
-        <div className="segmented theme" role="group" aria-label="Appearance">
+        <span className="theme-label">{t("Appearance")}</span>
+        <div className="segmented theme" role="group" aria-label={t("Appearance")}>
           {themes.map((option) => <button type="button" key={option} aria-pressed={theme === option}
-            onClick={() => setTheme(option)}>{option}</button>)}
+            onClick={() => setTheme(option)}>{t(option)}</button>)}
+        </div>
+        <div className="segmented language" role="group" aria-label={t("Interface language")}>
+          {(["en", "zh"] as const).map((option) => <button type="button" key={option}
+            lang={option === "zh" ? "zh-CN" : "en"} aria-pressed={language === option}
+            onClick={() => setLanguage(option)}>{languageLabels[option]}</button>)}
         </div>
       </div>
     </aside>
@@ -133,29 +154,29 @@ export function App({ provider }: { provider: SnapshotProvider }) {
       <div className="main-wrap">
         <div className="toolbar">
           <span className="mode-label"><i className="signal" data-tone="building" aria-hidden="true"/>
-            {provider.mode === "local" ? "Local workspace" : "Public snapshot"}</span>
+            {t(provider.mode === "local" ? "Local workspace" : "Public snapshot")}</span>
           <div className="toolbar-actions">
-            <button type="button" className="button search" onClick={() => setQuick(true)}>Quick filter
+            <DataHealth errors={snapshot?.errors ?? []} loadError={error}/>
+            <button type="button" className="button search" onClick={() => setQuick(true)}>{t("Quick filter")}
               <kbd aria-hidden="true">{/Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd></button>
             <button type="button" className="button refresh" onClick={() => { void refresh(); }}
-              disabled={loading} aria-label="Refresh snapshot" title="Refresh snapshot">↻</button>
+              disabled={loading} aria-label={t("Refresh snapshot")} title={t("Refresh snapshot")}>↻</button>
           </div>
         </div>
         <header className="page-head">
-          <div><h1>{views[view].title}</h1><p>{views[view].caption}</p></div>
+          <div><h1>{t(views[view].title)}</h1><p>{t(views[view].caption)}</p></div>
           <div className="snapshot-age" data-stale={stale || undefined}>
-            <strong>Snapshot Age</strong>
-            {snapshot ? <Time iso={snapshot.generated_at}>Updated {formatAge(snapshot.generated_at, now)}</Time> :
-              <span>{loading ? "Loading snapshot" : "Snapshot unavailable"}</span>}
+            <strong>{t("Snapshot Age")}</strong>
+            {snapshot ? <Time iso={snapshot.generated_at}>{t("Updated {age}", { age: formatAge(snapshot.generated_at, now, language) })}</Time> :
+              <span>{t(loading ? "Loading snapshot" : "Snapshot unavailable")}</span>}
           </div>
         </header>
-        {stale && <p className="stale-banner" role="status">This snapshot is stale. Activity may have changed since the last refresh.</p>}
-        <DataHealth errors={snapshot?.errors ?? []} loadError={error}/>
+        {stale && <p className="stale-banner" role="status">{t("This snapshot is stale. Activity may have changed since the last refresh.")}</p>}
         {view === "protocol" ? <Protocol notify={notify}/> : snapshot ?
           view === "overview" ? <Overview snapshot={snapshot} open={open} now={now}/> :
           view === "agents" ? <Agents snapshot={snapshot} open={open} now={now}/> :
-          <Projects snapshot={snapshot} open={open}/> :
-          <section className="card"><Empty>{loading ? "Loading snapshot…" : error ?? "Snapshot unavailable."}</Empty></section>}
+          <Projects snapshot={snapshot} open={open} now={now}/> :
+          <section className="card"><Empty>{loading ? t("Loading snapshot") : error ?? t("Snapshot unavailable")}</Empty></section>}
       </div>
     </main>
     {quick && <QuickFilter tasks={snapshot?.tasks ?? []} close={() => setQuick(false)} open={open}/>}
