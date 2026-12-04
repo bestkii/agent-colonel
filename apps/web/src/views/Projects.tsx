@@ -2,7 +2,26 @@ import { useState } from "react";
 import type { DashboardSnapshot } from "../../../../packages/shared/src/schema/snapshot.js";
 import { useText } from "../i18n.js";
 import { Empty, Pill, PlainText, SafeLink, TaskButton, Time, Vocabulary } from "../components/common.js";
-import { type Repository, type Task } from "../presentation.js";
+import { taskState, type Repository, type Task } from "../presentation.js";
+
+const repositoryCounts = [
+  ["blocked", "Blocked"], ["changes_requested", "Changes requested"], ["in_progress", "Active"],
+  ["awaiting_review", "In review"], ["queued", "Queued"], ["completed", "Completed"],
+] as const;
+
+function RepositorySummary({ tasks }: { tasks: Task[] }) {
+  const t = useText();
+  const counts = { blocked: 0, changes_requested: 0, in_progress: 0, awaiting_review: 0, queued: 0, completed: 0 };
+  for (const task of tasks) {
+    const state = taskState(task);
+    const group = state === "building" ? "in_progress" :
+      state === "reviewing" || state === "review_accepted" ? "awaiting_review" : state;
+    counts[group]++;
+  }
+  return <div className="repo-summary">{tasks.length === 0 ? t("No mapped tasks.") :
+    repositoryCounts.map(([state, label]) => counts[state] > 0 &&
+      <Pill tone={state} key={state}>{t("{status} · {n}", { status: t(label), n: counts[state] })}</Pill>)}</div>;
+}
 
 function LocalBadges({ local }: { local: NonNullable<Repository["local_git"]> }) {
   const t = useText();
@@ -39,15 +58,10 @@ export function Projects({ snapshot, open, now }: { snapshot: DashboardSnapshot;
         const pulls = repo.pull_requests.filter((pr) => pr.state === "open");
         const tasks = snapshot.tasks.filter((task) => task.repo === repo.repo);
         const section = sections[repo.repo] ?? "Tasks";
-        const summary = t("{active} active · {review} review · {done} done", {
-          active: tasks.filter((task) => task.display_status === "in_progress" && task.phase !== "reviewing" && task.phase !== "review_accepted").length,
-          review: tasks.filter((task) => task.display_status === "awaiting_review" || task.phase === "reviewing" || task.phase === "review_accepted").length,
-          done: tasks.filter((task) => task.display_status === "completed").length,
-        });
         return <section className="card repo-card" key={repo.repo}>
           <header className="repo-heading">
             <div><h2 className="truncate" title={repo.repo}><SafeLink href={repo.url}>{repo.repo} ↗</SafeLink></h2>
-              <p className="repo-summary">{summary}</p>
+              <RepositorySummary tasks={tasks}/>
               <p className="row-meta">{repo.default_branch ? <>{t("Default branch")} <span className="mono">{repo.default_branch}</span></> :
                 t("Default branch unavailable")}{repo.fork_suspected && " · " + t("Possible fork")}</p></div>
             <Pill tone={repo.default_branch_ci}>CI <Vocabulary value={repo.default_branch_ci}/></Pill>
@@ -64,7 +78,7 @@ export function Projects({ snapshot, open, now }: { snapshot: DashboardSnapshot;
           </div>
           {section === "Tasks" ? <section className="repo-tasks">
             {tasks.length ? <ul className="rows">{tasks.map((task, index) =>
-              <li key={task.id + index}><TaskButton task={task} onOpen={open} now={now}/></li>)}</ul> : <Empty>{t("No mapped tasks.")}</Empty>}
+              <li key={task.id + index}><TaskButton task={task} onOpen={open} now={now} showRepo={false}/></li>)}</ul> : <Empty>{t("No mapped tasks.")}</Empty>}
           </section> : <div className="repo-columns">
             <section><h3>{t("Latest commits")}</h3>
               {repo.latest_commits.length ? <ul className="rows">

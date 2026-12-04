@@ -34,7 +34,7 @@ export function Time({ iso, children }: { iso: string; children?: ReactNode }) {
 export function ShortRepo({ repo }: { repo?: string | null }) {
   const t = useText();
   const name = repo?.split("/").at(-1);
-  const compact = name && name.length > 12 ? name.slice(0, 3) + "…" + name.slice(-5) : name;
+  const compact = name && name.length > 15 ? name.slice(0, 3) + "…" + name.slice(-5) : name;
   return <span className="row-meta compact-repo truncate" title={repo ?? undefined}>{compact ?? t("Unassigned")}</span>;
 }
 
@@ -43,12 +43,14 @@ export function Vocabulary({ value }: { value: string }) {
   return translateKnown(lang, humanize(value));
 }
 
-export function TaskButton({ task, onOpen, now = Date.now() }: { task: Task; onOpen: (task: Task) => void; now?: number }) {
+export function TaskButton({ task, onOpen, now, showRepo = true }: {
+  task: Task; onOpen: (task: Task) => void; now: number; showRepo?: boolean;
+}) {
   const lang = useLanguage();
-  return <button className="task-row compact-row" type="button" onClick={() => onOpen(task)}>
+  return <button className={showRepo ? "task-row compact-row" : "task-row compact-row without-repo"} type="button" onClick={() => onOpen(task)}>
     <span className="row-title truncate" title={task.title}>{task.title}</span>
     <TaskStatus task={task}/>
-    <ShortRepo repo={task.repo}/>
+    {showRepo && <ShortRepo repo={task.repo}/>}
     <Time iso={task.updated_at}>{formatAge(task.updated_at, now, lang)}</Time>
   </button>;
 }

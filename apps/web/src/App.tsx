@@ -39,7 +39,7 @@ function selectedTheme(): Theme {
   return "System";
 }
 
-function QuickFilter({ tasks, close, open }: { tasks: Task[]; close: () => void; open: (task: Task) => void }) {
+function QuickFilter({ tasks, close, open, now }: { tasks: Task[]; close: () => void; open: (task: Task) => void; now: number }) {
   const t = useText();
   const [query, setQuery] = useState("");
   const terms = query.toLowerCase().trim().split(/\s+/);
@@ -55,7 +55,7 @@ function QuickFilter({ tasks, close, open }: { tasks: Task[]; close: () => void;
         onChange={(event) => setQuery(event.currentTarget.value)}/>
       <p className="row-meta">{t(matches.length === 1 ? "{n} task" : "{n} tasks", { n: matches.length })}</p>
       {matches.length ? <ul className="rows">{matches.slice(0, 30).map((task, index) =>
-        <li key={task.id + index}><TaskButton task={task} onOpen={open}/></li>)}</ul> : <Empty>{t("No matching tasks.")}</Empty>}
+        <li key={task.id + index}><TaskButton task={task} onOpen={open} now={now}/></li>)}</ul> : <Empty>{t("No matching tasks.")}</Empty>}
       {matches.length > 30 && <p className="row-meta">{t("Showing 30 results. Narrow the filter to see other tasks.")}</p>}
     </section>
   </Modal>;
@@ -179,7 +179,7 @@ function Dashboard({ provider, language, setLanguage }: {
           <section className="card"><Empty>{loading ? t("Loading snapshot") : error ?? t("Snapshot unavailable")}</Empty></section>}
       </div>
     </main>
-    {quick && <QuickFilter tasks={snapshot?.tasks ?? []} close={() => setQuick(false)} open={open}/>}
+    {quick && <QuickFilter tasks={snapshot?.tasks ?? []} close={() => setQuick(false)} open={open} now={now}/>}
     {task && snapshot && <Inspector key={task.id} task={task} snapshot={snapshot} close={() => setSelected(undefined)}
       notify={notify} toast={toast.text}/>}
     {!task && <div className="toast" role="status" hidden={!toast.text}>{toast.text}</div>}

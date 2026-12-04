@@ -11,9 +11,9 @@ export function DataHealth({ errors, loadError }: { errors: DashboardSnapshot["e
   const close = () => setOpen(false);
   return <>
     <button type="button" className="button health-pill" onClick={() => setOpen(true)}
-      aria-label={t("Data Health")} aria-haspopup="dialog" title={loadError ? t("Refresh error") : t("Data Health")}>
+      aria-haspopup="dialog" title={loadError ? t("Refresh error") : t("Data Health")}>
       <span className="signal" aria-hidden="true" data-tone={count || loadError ? "medium" : "completed"}/>
-      {t("Health")} · {count}{loadError && " !"}
+      {t("Health")} · {count}{loadError && <><span aria-hidden="true">!</span><span className="visually-hidden"> {t("Refresh error")}</span></>}
     </button>
     {open && <Modal titleId="health-title" className="quick-dialog health-dialog" close={close}>
       <section className="quick-content">

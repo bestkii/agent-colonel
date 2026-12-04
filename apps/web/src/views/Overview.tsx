@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { DashboardSnapshot } from "../../../../packages/shared/src/schema/snapshot.js";
 import { Empty, Pill, PlainText, SafeLink, ShortRepo, TaskButton, Time, Vocabulary } from "../components/common.js";
 import { Modal } from "../components/Modal.js";
-import { translateKnown, useLanguage, useText } from "../i18n.js";
-import { activityLabels, formatAge, taskState, type Alert, type Task } from "../presentation.js";
+import { translateKnown, useLanguage, useText, type Phrase } from "../i18n.js";
+import { activityLabels, formatAge, humanize, taskLabels, taskState, type Alert, type Task } from "../presentation.js";
 
 const attentionFilters = ["All", "Decisions", "Drift", "Integrity"] as const;
 const metrics = [
@@ -14,6 +14,13 @@ const metrics = [
   { label: "Completed", tone: "completed", includes: (task: Task) => task.display_status === "completed" },
 ] as const;
 
+const glanceStates = ["building", "reviewing", "in_progress", "blocked", "changes_requested", "awaiting_review", "queued"] as const;
+const handoffActions: Readonly<Record<string, Phrase>> = {
+  create: "Created", claim: "Claimed", handoff: "Submitted for review", accept_review: "Accepted review",
+  request_changes: "Requested changes", block: "Blocked", complete: "Completed", reopen: "Reopened",
+  release: "Released", reassign: "Reassigned", unblock: "Unblocked", update: "Updated task",
+};
+
 function AgentStrip({ snapshot, open }: { snapshot: DashboardSnapshot; open: (task: Task) => void }) {
   const t = useText();
   if (!snapshot.agents.length) return null;
@@ -22,22 +29,14 @@ function AgentStrip({ snapshot, open }: { snapshot: DashboardSnapshot; open: (ta
     <ul className="agent-strip">{snapshot.agents.map((agent) => {
       const initial = agent.display_name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
       const assigned = snapshot.tasks.filter((task) => task.assignee === agent.id);
-      const active = assigned.filter((task) => !["completed", "queued", "blocked", "awaiting_review", "changes_requested"].includes(taskState(task)));
-      const building = active.filter((task) => task.phase === "building");
-      const reviewing = active.filter((task) => task.phase === "reviewing" || task.phase === "review_accepted");
-      const queue = assigned.filter((task) => taskState(task) === "awaiting_review");
-      const changes = assigned.filter((task) => taskState(task) === "changes_requested");
-      const blocked = assigned.filter((task) => taskState(task) === "blocked");
-      const queued = assigned.filter((task) => taskState(task) === "queued");
-      const task = (building.length ? building : reviewing.length ? reviewing : active)
-        .toSorted((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
-      const [tone, status] = building.length ? ["building", t("Building") + " · " + building.length] :
-        reviewing.length ? ["reviewing", t("{n} in review", { n: reviewing.length })] :
-        active.length ? ["in_progress", t("{n} active", { n: active.length })] :
-        blocked.length ? ["blocked", t("{n} blocked", { n: blocked.length })] :
-        changes.length ? ["changes_requested", t("{n} to revise", { n: changes.length })] :
-        queue.length ? ["awaiting_review", t("{n} awaiting review", { n: queue.length })] :
-        queued.length ? ["queued", t("{n} queued", { n: queued.length })] : ["unknown", t("Idle")];
+      const groups = glanceStates.map((state) => ({
+        state, tasks: assigned.filter((task) => taskState(task) === state ||
+          (state === "reviewing" && taskState(task) === "review_accepted")),
+      }));
+      const current = groups.find((group) => group.tasks.length > 0);
+      const task = current?.tasks.toSorted((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
+      const tone = current?.state ?? "unknown";
+      const status = current ? t("{status} · {n}", { status: t(taskLabels[current.state]), n: current.tasks.length }) : t("Idle");
       return <li key={agent.id} className="card agent-glance-card">
         <a className="agent-glance-link" href="#agents">
           <span className="avatar" aria-hidden="true">{initial}</span>
@@ -73,9 +72,13 @@ export function Overview({ snapshot, open, now }: { snapshot: DashboardSnapshot;
   const alertRow = (alert: Alert) => {
     const task = snapshot.tasks.find((item) => item.id === alert.task_id && (!alert.repo || item.repo === alert.repo));
     const title = translateKnown(lang, alert.title);
+    const reference = task?.title ?? alert.task_id;
     return <li className="alert-row" key={alert.id}>
       <button type="button" className="compact-row task-row" onClick={() => task ? open(task) : setSelectedAlert(alert)}>
-        <span className="row-title truncate" title={title}>{title}</span>
+        <span className="alert-context" title={reference ? title + " · " + reference : title}>
+          <span className={reference ? "row-title truncate alert-topic" : "row-title truncate"}>{title}</span>
+          {reference && <><span aria-hidden="true">·</span><span className="row-title truncate alert-task">{reference}</span></>}
+        </span>
         <Pill tone={alert.severity}><Vocabulary value={alert.severity}/></Pill>
         <ShortRepo repo={alert.repo}/>
         {task ? <Time iso={task.updated_at}>{formatAge(task.updated_at, now, lang)}</Time> :
@@ -128,13 +131,21 @@ export function Overview({ snapshot, open, now }: { snapshot: DashboardSnapshot;
         <header className="panel-head"><h2 id="activity-heading">{t("Recent activity")}</h2></header>
         {snapshot.activity.length ? <ol className="rows compact-feed">{snapshot.activity.slice(0, activityLimit).map((event) => {
           const task = snapshot.tasks.find((item) => item.id === event.task_id && (!event.repo || item.repo === event.repo));
-          const kind = t(activityLabels[event.kind]);
-          const title = event.kind === "handoff" ? task?.title ?? kind : event.summary.split(/\r?\n/)[0] || kind;
+          const isHandoff = event.kind === "handoff";
+          const entries = isHandoff ? task?.handoff_log.filter((entry) => entry.ts === event.ts && entry.actor === event.actor) : undefined;
+          const entry = entries?.find((candidate) => candidate.note === event.summary) ??
+            (entries?.length === 1 ? entries[0] : undefined);
+          const action = entry && Object.hasOwn(handoffActions, entry.action) ? t(handoffActions[entry.action]!) :
+            entry ? translateKnown(lang, humanize(entry.action)) : t(activityLabels[event.kind]);
+          const actor = snapshot.agents.find((agent) => agent.id === event.actor)?.display_name ?? event.actor;
+          const firstLine = event.summary.trim().split(/\r?\n/, 1)[0]?.slice(0, 120);
+          const title = isHandoff ? [actor, task?.title ?? event.task_id, entry ? null : firstLine].filter(Boolean).join(" · ") || action :
+            firstLine || action;
           const label = <span className="row-title truncate" title={title}>{title}</span>;
           return <li key={event.id} className="compact-row">
             {task ? <button type="button" className="text-button truncate" onClick={() => open(task)}>{label}</button> :
               event.url ? <SafeLink href={event.url}>{label}</SafeLink> : label}
-            <Pill tone={event.kind === "pr_merged" ? "completed" : "unknown"}>{kind}</Pill>
+            <Pill tone={event.kind === "pr_merged" ? "completed" : "unknown"}>{action}</Pill>
             <ShortRepo repo={event.repo}/>
             <Time iso={event.ts}>{formatAge(event.ts, now, lang)}</Time>
           </li>;

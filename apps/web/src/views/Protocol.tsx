@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { HUB_TRANSITIONS } from "../../../../packages/shared/src/engine/validate-hub.js";
 import agreements from "../../../../templates/protocol/AGENTS.md?raw";
 import claude from "../../../../templates/protocol/CLAUDE.md?raw";
@@ -12,6 +12,19 @@ const sections = ["Execution modes", "Transitions", "Git links", "Setup"] as con
 const templates = { "AGENTS.md": agreements, "CLAUDE.md": claude, "antigravity-rules.md": antigravity, "cursor.mdc": cursor,
   "TRANSITIONS.md": transitions };
 
+function CodeText({ text, tokens }: { text: string; tokens: readonly string[] }) {
+  const nodes: ReactNode[] = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    const next = tokens.map((token) => ({ token, index: text.indexOf(token, cursor) }))
+      .filter(({ index }) => index >= 0).toSorted((a, b) => a.index - b.index || b.token.length - a.token.length)[0];
+    if (!next) { nodes.push(text.slice(cursor)); break; }
+    nodes.push(text.slice(cursor, next.index), <code key={next.index}>{next.token}</code>);
+    cursor = next.index + next.token.length;
+  }
+  return <>{nodes}</>;
+}
+
 export function Protocol({ notify }: { notify: (message: string) => void }) {
   const t = useText();
   const [section, setSection] = useState<(typeof sections)[number]>("Execution modes");
@@ -22,7 +35,7 @@ export function Protocol({ notify }: { notify: (message: string) => void }) {
     </div>
     {section === "Execution modes" && <div className="protocol-content mode-grid">
       <article><h2>{t("Direct Solo Mode")}</h2><code>return_to: null</code>
-        <p>{t("Default for routine, low-risk work. One agent implements and verifies the task, then uses complete to move from in_progress to done with no reviewer token cost.")}</p></article>
+        <p><CodeText text={t("Default for routine, low-risk work. One agent implements and verifies the task, then uses complete to move from in_progress to done with no reviewer token cost.")} tokens={["complete","in_progress","done"]}/></p></article>
       <article><h2>{t("Opt-In Peer-Review Mode")}</h2><code>{"return_to: <reviewer>"}</code>
         <p>{t("Use for owner-requested review and high-risk, security, or architecture work. The builder hands off to review. The reviewer requests changes only for P1 defects and records P2 findings as optional follow-up.")}</p></article>
     </div>}
@@ -40,7 +53,7 @@ export function Protocol({ notify }: { notify: (message: string) => void }) {
     {section === "Git links" && <div className="protocol-content">
       <h2>{t("Git Task-ID rules")}</h2>
       <ul className="list">
-        <li>{t("Use owner/repo and specify branch, PR number, or commit SHA when known.")}</li>
+        <li><CodeText text={t("Use owner/repo and specify branch, PR number, or commit SHA when known.")} tokens={["owner/repo"]}/></li>
         <li>{t("Put the Task ID in the branch name, pull request title or body, or commit headline. Branch Task-ID matching ignores case.")}</li>
         <li>{t("The inspector shows each match reason. Commit message mentions and hashes or PR numbers found only in handoff notes can infer a link.")}</li>
       </ul>
@@ -49,7 +62,7 @@ export function Protocol({ notify }: { notify: (message: string) => void }) {
       <h2>{t("Quickstart")}</h2><p>{t("Run the scaffolder from your Hub repository.")}</p>
       <pre>npx agent-colonel init</pre>
       <CopyTools actions={[{ label: t("quickstart"), text: () => "npx agent-colonel init" }]} notify={notify}/>
-      <p>{t("Run npx agent-colonel validate . to check the Hub. Point colonel serve at a local config to open Mission Control.")}</p>
+      <p><CodeText text={t("Run npx agent-colonel validate . to check the Hub. Point colonel serve at a local config to open Mission Control.")} tokens={["npx agent-colonel validate .","colonel serve"]}/></p>
     </div>}
     <details className="template-viewer">
       <summary>{t("Governance templates")}</summary>

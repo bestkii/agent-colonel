@@ -46,7 +46,7 @@ async function openBrowser(t, url) {
 async function navigate(page, name) {
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name, exact: true }).click();
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
-  await page.getByRole("button", { name: "Data Health", exact: true }).waitFor();
+  await page.getByRole("button", { name: /^Health · \d+/ }).waitFor();
 }
 
 async function verifyNoExternal(t, { page, traffic, browserErrors, origin }, expectedPath) {
@@ -127,7 +127,7 @@ test("M10/M11/M12 local SPA renders diagnostics and all views with zero external
       cookie.httpOnly && cookie.sameSite === "Strict"));
     await page.getByText("Local workspace", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Needs Your Attention" }).waitFor();
-    await page.getByRole("button", { name: "Data Health", exact: true }).click();
+    await page.getByRole("button", { name: /^Health · \d+/ }).click();
     await page.getByText("Malformed file", { exact: true }).waitFor();
     await page.getByText("Github rate limited", { exact: true }).waitFor();
     await page.getByText("Unmapped task", { exact: true }).waitFor();
@@ -244,7 +244,7 @@ test("M11/M12 the assembled static Pages site loads at a subpath with zero exter
 const cn = {
   toggle: "\u4e2d\u6587", nav: "\u4e3b\u5bfc\u822a", overview: "\u603b\u89c8",
   projects: "\u9879\u76ee", themeLight: "\u6d45\u8272", themeDark: "\u6df1\u8272",
-  health: "\u6570\u636e\u8bca\u65ad", attention: "\u9700\u8981\u4f60\u5173\u6ce8",
+  healthPill: "\u8bca\u65ad \u00b7 1", health: "\u6570\u636e\u8bca\u65ad", attention: "\u9700\u8981\u4f60\u5173\u6ce8",
   awaiting: "\u5f85\u5ba1\u6838", tasks: "\u4efb\u52a1", commits: "\u63d0\u4ea4\u4e0e PR",
 };
 const handoffMarker = "Synthetic handoff detail stays in the Inspector.";
@@ -255,7 +255,7 @@ function denseExample(example) {
   const sourceRepo = dense.repositories[0];
   const sourceTask = dense.tasks.find((task) => task.handoff_log.length && task.repo === sourceRepo.repo);
   for (let index = 0; index < 8; index++) {
-    const name = "synthetic-workstream-" + (index + 1);
+    const name = index === 1 ? "agent-colonel" : "synthetic-workstream-" + (index + 1);
     const repo = "example-labs/" + name;
     const longTitle = "Synthetic workstream " + (index + 1) + ": preserve a very long title without hiding the status badges or timestamps";
     dense.projects.push({ ...dense.projects[0], name, slug: name, repos: [repo] });
@@ -276,7 +276,18 @@ function denseExample(example) {
       alert_ids: [] });
     dense.alerts.push(alert);
     dense.activity.unshift({ id: "fixture-handoff-" + index, ts: task.updated_at, kind: "handoff",
-      repo, task_id: taskId, actor: agentId, summary: handoffMarker + "\n\n" + handoffMarker, url: null });
+      repo, task_id: taskId, actor: task.handoff_log.at(-1).actor, summary: handoffMarker + "\n\n" + handoffMarker, url: null });
+  }
+  const demoTask = dense.tasks.find((task) => task.title.startsWith("Synthetic workstream 1:"));
+  const sampleHandoffs = [
+    { ts: "2026-10-18T15:00:00Z", action: "request_changes", actor: "ellis" },
+    { ts: "2026-10-18T14:58:00Z", action: "handoff", actor: "rowan" },
+  ];
+  for (const [index, handoff] of sampleHandoffs.entries()) {
+    const note = handoffMarker + "\n\n" + goalMarker;
+    demoTask.handoff_log.push({ ...handoff, note });
+    dense.activity.splice(index, 0, { id: "review-check-" + index, kind: "handoff", task_id: demoTask.id, repo: demoTask.repo,
+      ts: handoff.ts, summary: note, actor: handoff.actor, url: null });
   }
   dense.repositories.push(...dense.repositories.splice(0, example.repositories.length));
   dense.agents.push(...dense.agents.splice(0, example.agents.length));
@@ -318,6 +329,22 @@ async function examineSnapshot(t, visit, label, outputPath) {
   await page.reload();
   await page.getByRole("heading", { name: "Needs Your Attention" }).waitFor();
   await assertCompact(page);
+  if (label === "dense") {
+    const events = page.locator(".compact-feed > li").filter({ hasText: "Synthetic workstream 1:" });
+    assert.equal(await events.nth(0).locator(".pill").innerText(), "Requested changes");
+    assert.equal(await events.nth(1).locator(".pill").innerText(), "Submitted for review");
+    assert.match(await events.nth(0).innerText(), /Ellis Mercer/);
+    assert.match(await events.nth(1).innerText(), /Rowan Bell/);
+  } else {
+    const overdue = page.locator(".alert-row").filter({ hasText: "Review is overdue" });
+    assert.deepEqual(await overdue.locator(".alert-task").allTextContents(),
+      ["Review offline notebook export", "Clarify notebook merge conflicts"]);
+    const ellis = strip.locator(".agent-glance-card").filter({ hasText: "Ellis Mercer" });
+    assert.equal(await ellis.locator(".glance-state").innerText(), "Changes requested · 1");
+    await ellis.getByRole("button", { name: "Adjust retry error messages" }).click();
+    await page.getByRole("dialog", { name: "Adjust retry error messages" }).waitFor();
+    await page.keyboard.press("Escape");
+  }
   assert.equal(await page.locator("main").getByText(handoffMarker, { exact: false }).count(), 0);
   assert.equal(await page.locator("main").getByText(goalMarker, { exact: false }).count(), 0);
   await shot("overview-light-en");
@@ -342,7 +369,7 @@ async function examineSnapshot(t, visit, label, outputPath) {
   assert.equal(await page.locator("html").getAttribute("lang"), "zh-CN");
   assert.equal(await page.evaluate(() => localStorage.getItem("colonel.lang")), "zh");
   assert.ok(await page.locator(".pill").getByText(cn.awaiting, { exact: true }).count() > 0);
-  await button(cn.health).click();
+  await button(cn.healthPill).click();
   await page.getByRole("dialog", { name: new RegExp(cn.health) }).waitFor();
   await page.keyboard.press("Escape");
   await assertCompact(page);
@@ -351,6 +378,14 @@ async function examineSnapshot(t, visit, label, outputPath) {
   await nav(cn.projects, "zh").click();
   await page.getByRole("heading", { name: cn.projects, exact: true, level: 1 }).waitFor();
   const repo = page.locator(".repo-card").first();
+  if (label === "example") {
+    const relay = page.locator(".repo-card").filter({ has: page.getByRole("heading", { name: /example-labs\/relay-kit/ }) });
+    const summary = relay.locator(".repo-summary .pill");
+    assert.deepEqual(await summary.evaluateAll((pills) => pills.map((pill) => pill.dataset.tone)),
+      ["blocked", "changes_requested", "in_progress", "awaiting_review"]);
+    assert.equal(await repo.locator('.repo-summary .pill[data-tone="queued"]').count(), 1);
+  }
+  assert.equal(await repo.locator(".task-row .compact-repo").count(), 0);
   assert.equal(await repo.getByRole("button", { name: cn.tasks, exact: true }).getAttribute("aria-pressed"), "true");
   await repo.getByRole("button", { name: cn.commits, exact: true }).click();
   await repo.locator(".repo-columns").waitFor();
@@ -364,7 +399,8 @@ async function examineSnapshot(t, visit, label, outputPath) {
   await button("Dark").click();
   if (label === "dense") {
     await page.locator(".repo-card").filter({ hasText: "synthetic-workstream-1" }).first().locator(".task-row").first().click();
-    await page.getByRole("dialog").getByText(goalMarker, { exact: false }).waitFor();
+    await page.getByRole("dialog").locator(".drawer-section").filter({ has: page.getByRole("heading", { name: "Goal", exact: true }) })
+      .getByText(goalMarker, { exact: false }).waitFor();
     assert.ok(await page.getByRole("dialog").getByText(handoffMarker, { exact: false }).count() > 0);
   } else {
     await inspect(page, "Review offline notebook export");
@@ -376,9 +412,26 @@ async function examineSnapshot(t, visit, label, outputPath) {
     await nav(route).click();
     await page.getByRole("heading", { name: route, level: 1 }).waitFor();
     await assertCompact(page);
+    if (route === "Agents") {
+      const repoLabel = page.locator(".compact-repo").getByText(label === "dense" ? "agent-colonel" : "Unassigned", { exact: true }).first();
+      await repoLabel.waitFor();
+      assert.equal(await repoLabel.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), true);
+    }
   }
   await button(cn.toggle).click();
   await assertCompact(page);
   await shot("overview-mobile-zh");
+  if (label === "example") {
+    await button("EN").click();
+    const source = "**/snapshot.json";
+    await page.route(source, (route) => route.fulfill({ json: {} }), { times: 1 });
+    await button("Refresh snapshot").click();
+    await button("Health · 1 Refresh error").waitFor();
+    await button("Health · 1 Refresh error").click();
+    await page.getByRole("alert").getByText("The public snapshot failed validation.").waitFor();
+    await page.keyboard.press("Escape");
+    await button("Refresh snapshot").click();
+    await button("Health · 1").waitFor();
+  }
   await verifyNoExternal(t, visit, publicPath + "snapshot.json");
 }

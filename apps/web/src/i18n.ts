@@ -16,7 +16,6 @@ const zh = {
   "Explicit": "明确关联",
   "Inferred": "推断关联",
   "Branch": "分支",
-  "{n} to revise": "{n} 项待返工",
   "Show all {n}": "显示全部 {n} 条",
   "Show fewer": "收起",
   "Overview": "总览",
@@ -105,7 +104,6 @@ const zh = {
   "Probe pending": "等待探测",
   "Last successful fetch": "最近成功拉取",
   "Draft": "草稿",
-  "{active} active · {review} review · {done} done": "{active} 进行中 · {review} 审核 · {done} 完成",
   "Close inspector": "关闭任务详情",
   "Close alert": "关闭提醒",
   "Alert details": "提醒详情",
@@ -230,13 +228,19 @@ const zh = {
   "Review whether the task is still needed.": "确认任务是否仍有必要。",
   "Task data is inconsistent": "任务数据不一致",
   "Review the task history and schema diagnostics.": "查看任务历史与结构诊断。",
-  "{n} in review": "{n} 项审核中",
-  "{n} awaiting review": "{n} 项待审核",
-  "{n} queued": "{n} 项排队中",
-  "{n} blocked": "{n} 项已阻塞",
-  "{n} active": "{n} 项进行中",
   "Repository fetch issue": "仓库拉取异常",
-  "Close repository details": "关闭仓库详情"
+  "Active": "进行中",
+  "{status} · {n}": "{status} · {n}",
+  "Claimed": "已认领",
+  "Submitted for review": "已交审",
+  "Accepted review": "已接审",
+  "Requested changes": "已打回",
+  "Created": "已创建",
+  "Reopened": "已重开",
+  "Released": "已释放",
+  "Reassigned": "已重新分配",
+  "Unblocked": "已解除阻塞",
+  "Updated task": "已更新任务"
 } as const;
 
 export type Phrase = keyof typeof zh;
